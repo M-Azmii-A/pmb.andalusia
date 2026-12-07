@@ -1,11 +1,33 @@
 import { REQUIRED_STUDENT_FIELDS } from '../data/defaultPmbState.ts';
 import type {
+  AdminPermission,
   AdmissionMetrics,
   ApplicantRecord,
   FileSelectionStatus,
   Language,
   OfflineCbtStatus,
 } from '../types/pmb.ts';
+
+export const ALL_ADMIN_PERMISSIONS: AdminPermission[] = [
+  'applicants',
+  'verification',
+  'announcements',
+  'master',
+  'settings',
+  'manage_admins',
+  'reset_data',
+];
+
+export function hasAdminPermission(
+  permissions: AdminPermission[] | undefined,
+  isSuperAdmin: boolean | undefined,
+  required: AdminPermission | AdminPermission[]
+): boolean {
+  if (isSuperAdmin) return true;
+  if (!Array.isArray(permissions)) return false;
+  const list = Array.isArray(required) ? required : [required];
+  return list.some((perm) => permissions.includes(perm));
+}
 
 export function computeMetrics(applicant: ApplicantRecord): AdmissionMetrics {
   const totalFields = REQUIRED_STUDENT_FIELDS.length;

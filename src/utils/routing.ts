@@ -24,9 +24,9 @@ const ADMIN_PATH_MAP: Record<AdminTabId, string> = {
   home: '/admin',
   applicants: '/admin/pendaftar',
   verification: '/admin/verifikasi',
-  graduation: '/admin/kelulusan-tes',
   announcements: '/admin/pengumuman',
   master: '/admin/master',
+  admins: '/admin/kelola-admin',
   settings: '/admin/pengaturan',
 };
 

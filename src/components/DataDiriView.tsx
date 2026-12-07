@@ -140,7 +140,7 @@ export function DataDiriView({
     `w-full px-3.5 py-2.5 text-sm rounded-lg border bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:outline-none focus:ring-2 ${
       errors[field]
         ? 'border-red-400 focus:border-red-500 focus:ring-red-100 dark:focus:ring-red-900/40'
-        : 'border-slate-200 dark:border-slate-700 focus:border-teal-600 focus:ring-teal-100 dark:focus:ring-teal-900/40'
+        : 'border-slate-200 dark:border-slate-700 focus:border-teal-700 focus:ring-teal-100 dark:focus:border-teal-500 dark:focus:ring-teal-900/40'
     }`;
 
   return (
@@ -594,7 +594,7 @@ export function DataDiriView({
 
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.dataDiri.saveBtn}</span>

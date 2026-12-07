@@ -310,7 +310,7 @@ export function AdminApplicantEditorModal({
                         registrationNumber: e.target.value,
                       }))
                     }
-                    className="w-full px-3 py-1.5 text-xs font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-1.5 text-xs font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
                 <div className="space-y-1">
@@ -330,7 +330,7 @@ export function AdminApplicantEditorModal({
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder={t.adminEditorModal.passwordPlaceholder}
-                      className="w-full pl-3 pr-8 py-1.5 text-xs font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                      className="w-full pl-3 pr-8 py-1.5 text-xs font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                     />
                     <button
                       type="button"
@@ -360,7 +360,7 @@ export function AdminApplicantEditorModal({
                     onChange={(e) =>
                       setDraft((p) => ({ ...p, registeredAt: e.target.value }))
                     }
-                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
               </div>
@@ -375,7 +375,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.fullName}
                     onChange={(e) => updateStudentField('fullName', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -387,7 +387,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.nik}
                     onChange={(e) => updateStudentField('nik', e.target.value)}
-                    className="w-full px-3 py-2 font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -399,7 +399,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.nisn}
                     onChange={(e) => updateStudentField('nisn', e.target.value)}
-                    className="w-full px-3 py-2 font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -411,7 +411,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.birthPlace}
                     onChange={(e) => updateStudentField('birthPlace', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -423,7 +423,7 @@ export function AdminApplicantEditorModal({
                     type="date"
                     value={draft.student.birthDate}
                     onChange={(e) => updateStudentField('birthDate', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -434,7 +434,7 @@ export function AdminApplicantEditorModal({
                   <select
                     value={draft.student.gender}
                     onChange={(e) => updateStudentField('gender', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   >
                     <option value="">{t.adminEditorModal.selectPlaceholder}</option>
                     <option value="Laki-laki">
@@ -453,7 +453,7 @@ export function AdminApplicantEditorModal({
                   <select
                     value={draft.student.religion}
                     onChange={(e) => updateStudentField('religion', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   >
                     <option value="">{t.adminEditorModal.selectPlaceholder}</option>
                     {[
@@ -479,7 +479,7 @@ export function AdminApplicantEditorModal({
                     type="email"
                     value={draft.student.email}
                     onChange={(e) => updateStudentField('email', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -491,7 +491,7 @@ export function AdminApplicantEditorModal({
                     type="tel"
                     value={draft.student.phone}
                     onChange={(e) => updateStudentField('phone', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -503,7 +503,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.city}
                     onChange={(e) => updateStudentField('city', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -515,7 +515,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.address}
                     onChange={(e) => updateStudentField('address', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -527,7 +527,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.schoolName}
                     onChange={(e) => updateStudentField('schoolName', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -539,7 +539,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.gradYear}
                     onChange={(e) => updateStudentField('gradYear', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -550,7 +550,7 @@ export function AdminApplicantEditorModal({
                   <select
                     value={draft.student.track}
                     onChange={(e) => updateStudentField('track', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   >
                     {siteConfig.trackOptions.map((tr) => (
                       <option key={tr} value={tr}>
@@ -573,7 +573,7 @@ export function AdminApplicantEditorModal({
                   <select
                     value={draft.student.prodi}
                     onChange={(e) => updateStudentField('prodi', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   >
                     <option value="">
                       {t.adminEditorModal.prodiUnselectedOption}
@@ -600,7 +600,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.parentName}
                     onChange={(e) => updateStudentField('parentName', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -612,7 +612,7 @@ export function AdminApplicantEditorModal({
                     type="text"
                     value={draft.student.parentJob}
                     onChange={(e) => updateStudentField('parentJob', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
 
@@ -624,7 +624,7 @@ export function AdminApplicantEditorModal({
                     type="tel"
                     value={draft.student.parentPhone}
                     onChange={(e) => updateStudentField('parentPhone', e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   />
                 </div>
               </div>
@@ -699,7 +699,7 @@ export function AdminApplicantEditorModal({
                       setNewDocName('');
                       setNewDocOpen(false);
                     }}
-                    className="px-3.5 py-2 rounded-lg bg-blue-600 text-white font-semibold shrink-0"
+                    className="px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold shrink-0"
                   >
                     {t.common.add}
                   </button>
@@ -719,7 +719,7 @@ export function AdminApplicantEditorModal({
                         onChange={(e) =>
                           updateDocItem(doc.id, { name: e.target.value })
                         }
-                        className="px-2.5 py-1.5 font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md focus:outline-none focus:border-blue-600"
+                        className="px-2.5 py-1.5 font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-md focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                         aria-label={t.adminEditorModal.docNameAria}
                       />
                       <input
@@ -729,7 +729,7 @@ export function AdminApplicantEditorModal({
                           updateDocItem(doc.id, { fileName: e.target.value })
                         }
                         placeholder={t.adminEditorModal.docFileNamePlaceholder}
-                        className="px-2.5 py-1.5 font-mono bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md focus:outline-none focus:border-blue-600"
+                        className="px-2.5 py-1.5 font-mono bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                         aria-label={t.adminEditorModal.docFileNameAria}
                       />
                     </div>
@@ -886,7 +886,7 @@ export function AdminApplicantEditorModal({
                         setNewBillTitle('');
                         setNewBillOpen(false);
                       }}
-                      className="px-3 py-2 rounded-lg bg-blue-600 text-white font-semibold"
+                      className="px-3 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold"
                     >
                       {t.common.add}
                     </button>
@@ -1079,7 +1079,7 @@ export function AdminApplicantEditorModal({
                           <button
                             type="button"
                             onClick={() => onVerifyFinanceBill(applicant.id, bill.id)}
-                            className="px-2.5 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                            className="px-2.5 py-1.5 rounded-md bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold"
                           >
                             {t.adminEditorModal.quickPaidBtn}
                           </button>
@@ -1146,7 +1146,7 @@ export function AdminApplicantEditorModal({
                           fileSelectionUpdatedAt: formatTimestampNow(),
                         }))
                       }
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                     >
                       <option value="dalam_proses">
                         {getFileSelectionLabel('dalam_proses', lang)}
@@ -1174,7 +1174,7 @@ export function AdminApplicantEditorModal({
                         }))
                       }
                       placeholder={t.adminEditorModal.stage1NotePlaceholder}
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                     />
                   </div>
                 </div>
@@ -1264,7 +1264,7 @@ export function AdminApplicantEditorModal({
                           offlineCbtUpdatedAt: formatTimestampNow(),
                         }))
                       }
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                     >
                       <option value="belum_tes">
                         {getOfflineCbtLabel('belum_tes', lang)}
@@ -1292,7 +1292,7 @@ export function AdminApplicantEditorModal({
                         }))
                       }
                       placeholder={t.adminEditorModal.cbtNotePlaceholder}
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                     />
                   </div>
                 </div>
@@ -1389,7 +1389,7 @@ export function AdminApplicantEditorModal({
                           graduationStatus: e.target.value as GraduationStatus,
                         }))
                       }
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                     >
                       <option value="dalam_proses">
                         {getGraduationLabel('dalam_proses', lang)}
@@ -1414,7 +1414,7 @@ export function AdminApplicantEditorModal({
                         setDraft((p) => ({ ...p, adminNote: e.target.value }))
                       }
                       placeholder={t.adminEditorModal.adminNotePlaceholder}
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                     />
                   </div>
                 </div>
@@ -1492,7 +1492,7 @@ export function AdminApplicantEditorModal({
               type="button"
               onClick={handleSaveEverything}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-60 text-white text-xs font-semibold"
             >
               {saving ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

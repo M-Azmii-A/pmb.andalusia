@@ -171,11 +171,8 @@ export function KeuanganView({
         </div>
 
         {/* 4-Column Finance KPI Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-1">
-          <MotionCard
-            index={0}
-            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1"
-          >
+        <div className="border-t border-slate-200 dark:border-slate-800 pt-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800">
+          <div className="py-3 sm:py-0 sm:pr-5 space-y-1">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {t.keuangan.kpiCardReqTitle}
             </div>
@@ -188,12 +185,9 @@ export function KeuanganView({
                 metrics.requiredBillsCount
               )}
             </div>
-          </MotionCard>
+          </div>
 
-          <MotionCard
-            index={1}
-            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1"
-          >
+          <div className="py-3 sm:py-0 sm:px-5 space-y-1">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {t.keuangan.kpiRemainingTitle}
             </div>
@@ -209,12 +203,9 @@ export function KeuanganView({
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {remainingRequired === 0 ? t.keuangan.kpiAllCleared : t.keuangan.kpiPaySoon}
             </div>
-          </MotionCard>
+          </div>
 
-          <MotionCard
-            index={2}
-            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1"
-          >
+          <div className="py-3 sm:py-0 sm:px-5 space-y-1">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {t.keuangan.kpiTotalPaidTitle}
             </div>
@@ -224,12 +215,9 @@ export function KeuanganView({
             <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {t.keuangan.kpiOutOfTotal(formatRupiah(totalAllBills))}
             </div>
-          </MotionCard>
+          </div>
 
-          <MotionCard
-            index={3}
-            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1.5"
-          >
+          <div className="py-3 sm:py-0 sm:pl-5 space-y-1.5">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {t.keuangan.kpiAdminStatusTitle}
             </div>
@@ -254,7 +242,7 @@ export function KeuanganView({
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {t.keuangan.kpiAdminSub}
             </div>
-          </MotionCard>
+          </div>
         </div>
 
         {uploadError && (
@@ -631,7 +619,7 @@ export function KeuanganView({
                         <button
                           type="button"
                           onClick={() => handleTriggerUpload(bill.id)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold whitespace-nowrap transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold whitespace-nowrap transition-colors"
                         >
                           <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>

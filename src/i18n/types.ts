@@ -1,4 +1,4 @@
-import type { AdminTabId, TabId } from '../types/pmb.ts';
+import type { AdminPermission, AdminTabId, TabId } from '../types/pmb.ts';
 
 export interface TranslationDict {
   langLabel: string;
@@ -53,9 +53,9 @@ export interface TranslationDict {
       applicants: string;
       docs: string;
       payments: string;
-      graduation: string;
       master: string;
       announcements: string;
+      admins: string;
       settings: string;
     };
     adminQuote: string;
@@ -88,20 +88,17 @@ export interface TranslationDict {
     secretariatPrefix: string;
     titles: {
       login: string;
-      activate: string;
       register: string;
       claim_admin: string;
     };
     subtitles: {
       login: (shortName: string) => string;
-      activate: string;
       register: string;
       claim_admin: string;
     };
     tabsAria: string;
     tabs: {
       login: string;
-      activate: string;
       register: string;
     };
     claimAdminBannerTitle: string;
@@ -114,11 +111,6 @@ export interface TranslationDict {
       passwordPlaceholder: string;
       showPassAria: string;
       hidePassAria: string;
-      regNumber: string;
-      regNumberPlaceholder: string;
-      registeredEmail: string;
-      registeredEmailPlaceholder: string;
-      newPassword: string;
       newPasswordPlaceholder: string;
       fullName: string;
       fullNamePlaceholder: string;
@@ -130,28 +122,17 @@ export interface TranslationDict {
       adminPassMin8: string;
       adminPassPlaceholder: string;
     };
-    activateHintPrefix: string;
-    activateHintReg: string;
-    activateHintAnd: string;
-    activateHintEmail: string;
-    activateHintMiddle: string;
-    activateHintSuffix: string;
     buttons: {
       login: string;
       loggingIn: string;
-      activate: string;
-      activating: string;
       register: string;
       registering: string;
       claimAdmin: string;
+      claimingAdmin: string;
     };
     errors: {
       loginRequired: string;
       loginInvalid: string;
-      actRegRequired: string;
-      actEmailInvalid: string;
-      actPassMin: string;
-      actFailed: string;
       regNameRequired: string;
       regEmailInvalid: string;
       regPassMin: string;
@@ -168,6 +149,18 @@ export interface TranslationDict {
     seedFilePlaceholderDesc: string;
     resetTitle: string;
     resetDesc: string;
+    resetDescWithCount: (count: number) => string;
+    resetPreserveNote: string;
+    resetPhraseLabel: string;
+    resetPhraseHint: string;
+    resetPhrasePlaceholder: string;
+    resetPasswordLabel: string;
+    resetPasswordPlaceholder: string;
+    resetShowPassAria: string;
+    resetHidePassAria: string;
+    resetErrPhrase: string;
+    resetErrPassword: string;
+    resetVerifying: string;
     resetConfirm: string;
     unsavedTitle: string;
     unsavedDesc: string;
@@ -242,6 +235,11 @@ export interface TranslationDict {
     kpi: {
       summaryAria: string;
       completionProgress: string;
+      overallChartAria: string;
+      weightBreakdownLabel: string;
+      personalDataShort: string;
+      documentsShort: string;
+      financeShort: string;
       dataAndDocs: string;
       dataDocsMeta: (dataPct: number, uploaded: number, total: number) => string;
       registrationFinance: string;
@@ -636,7 +634,7 @@ export interface TranslationDict {
       applicants: string;
       docs: string;
       payments: string;
-      graduation: string;
+      admins: string;
       nudgeEmail: string;
       announcements: string;
       master: string;
@@ -676,8 +674,6 @@ export interface TranslationDict {
       fileSelSub: string;
       prodiTitle: string;
       prodiSub: string;
-      gradTitle: string;
-      gradSub: string;
     };
   };
   adminApplicants: {
@@ -874,34 +870,56 @@ export interface TranslationDict {
     passFileBtn: string;
     failFileBtn: string;
   };
-  adminGraduation: {
+  adminAccounts: {
     eyebrow: string;
     title: string;
     subtitle: string;
-    kpiEligibleTitle: string;
-    kpiPendingTestTitle: string;
-    kpiPassedTestTitle: string;
-    kpiFinalDecidedTitle: string;
-    filterEligible: string;
-    filterWaitingTest: string;
-    filterTested: string;
-    filterAll: string;
-    searchPlaceholder: string;
-    allProdiOption: string;
-    emptyMsg: string;
-    cbtStatusLabel: string;
-    cbtNotePlaceholder: string;
-    btnSetPassedCbt: string;
-    btnSetFailedCbt: string;
-    btnResetCbt: string;
-    finalStatusLabel: string;
-    finalNotePlaceholder: string;
-    btnSetLulus: string;
-    btnSetTidakLulus: string;
-    btnResetFinal: string;
-    testSchedulePrefix: string;
-    updatedPrefix: string;
-    fileSelectionPrefix: string;
+    addBtn: string;
+    primaryBadge: string;
+    selfBadge: string;
+    allAccessBadge: string;
+    permissionsCount: (count: number, total: number) => string;
+    emptyCustom: string;
+    colAccount: string;
+    colPermissions: string;
+    colUpdated: string;
+    colAction: string;
+    editBtn: string;
+    deleteBtn: string;
+    modalCreateTitle: string;
+    modalEditTitle: string;
+    closeAria: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    passwordLabel: string;
+    passwordEditHint: string;
+    passwordPlaceholderCreate: string;
+    passwordPlaceholderEdit: string;
+    showPassAria: string;
+    hidePassAria: string;
+    presetsLabel: string;
+    presets: {
+      fullCommittee: string;
+      verifier: string;
+      applicantOperator: string;
+      communications: string;
+    };
+    permissionsLabel: string;
+    permissionsHint: string;
+    permissionItems: Record<AdminPermission, { label: string; desc: string }>;
+    submitCreate: string;
+    submitSave: string;
+    submitting: string;
+    deleteTitle: string;
+    deleteDesc: (name: string, email: string) => string;
+    deleteConfirmBtn: string;
+    errRequired: string;
+    errEmail: string;
+    errPasswordMin: string;
+    errPermissionsMin: string;
+    errFailed: string;
   };
   adminNudge: {
     openBtn: string;
@@ -1019,6 +1037,20 @@ export interface TranslationDict {
     logoRemoveBtn: string;
     logoDefaultTag: string;
     logoHint: string;
+    loginBgTitle: string;
+    loginBgSubtitle: string;
+    loginBgPresetLabel: string;
+    loginBgUploadBtn: string;
+    loginBgUploading: string;
+    loginBgRemoveBtn: string;
+    loginBgHint: string;
+    loginBgPresetNames: {
+      clean: string;
+      architectural_grid: string;
+      campus_courtyard: string;
+      campus_atrium: string;
+      custom_image: string;
+    };
     sec1Title: string;
     shortNameLabel: string;
     fullNameLabel: string;
@@ -1078,8 +1110,11 @@ export interface TranslationDict {
     loginAdmin: (name: string) => string;
     loginStudent: (name: string) => string;
     registerSuccess: (regNum: string) => string;
-    activateSuccess: (name: string) => string;
     claimAdminSuccess: (name: string) => string;
+    adminAccountCreated: (name: string) => string;
+    adminAccountUpdated: (name: string) => string;
+    adminAccountDeleted: (name: string) => string;
+    adminAccountError: string;
     saveStudentSuccess: (shortName: string) => string;
     saveStudentError: string;
     uploadDocSuccess: (docName: string) => string;
@@ -1128,6 +1163,9 @@ export interface TranslationDict {
     adminLogoUpdated: string;
     adminLogoRemoved: string;
     adminLogoError: string;
+    adminLoginBgUpdated: string;
+    adminLoginBgRemoved: string;
+    adminLoginBgError: string;
     adminNudgeSent: (count: number) => string;
     adminNudgeError: string;
     adminConfigUpdated: string;

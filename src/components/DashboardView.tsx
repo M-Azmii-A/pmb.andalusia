@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import {
   ArrowRight,
   Bell,
@@ -34,6 +35,7 @@ import {
 } from '../utils/activityFeed';
 import { StatusLabel } from './StatusLabel';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useTheme } from '../theme/ThemeContext';
 import {
   translateAnnouncement,
   translateAnnouncementCategory,
@@ -107,8 +109,29 @@ export function DashboardView({
   onOpenAnnouncementDetail,
 }: DashboardViewProps) {
   const { lang, t } = useLanguage();
+  const { theme } = useTheme();
   const [activityFilter, setActivityFilter] = useState<ActivityFilterKey>('all');
   const [showAllActivity, setShowAllActivity] = useState(false);
+
+  const isDark = theme === 'dark';
+  const clampedOverallPct = Math.max(0, Math.min(100, metrics.overallPct));
+  const progressChartData = useMemo(
+    () => [
+      { key: 'completed', name: t.studentDashboard.kpi.completionProgress, value: clampedOverallPct },
+      { key: 'remaining', name: 'remaining', value: Math.max(0, 100 - clampedOverallPct) },
+    ],
+    [clampedOverallPct, t.studentDashboard.kpi.completionProgress]
+  );
+
+  const activeRingColor =
+    clampedOverallPct >= 100
+      ? isDark
+        ? '#10b981'
+        : '#059669'
+      : isDark
+        ? '#14b8a6'
+        : '#0f766e';
+  const trackRingColor = isDark ? '#1e293b' : '#e2e8f0';
 
   const activityEntries = useMemo(
     () =>
@@ -358,7 +381,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={onPrimaryAction}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
             >
               {metrics.isAllRequirementsComplete && graduationStatus === 'lulus' ? (
                 <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -382,32 +405,108 @@ export function DashboardView({
         </div>
       </MotionSection>
 
-      <section
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+      <MotionSection
+        index={0}
         aria-label={t.studentDashboard.kpi.summaryAria}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 divide-y md:divide-y-0 xl:divide-x divide-slate-200 dark:divide-slate-800"
       >
-        <MotionCard
-          index={0}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3 hover:border-teal-300/80 dark:hover:border-teal-800 transition-colors"
-        >
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {t.studentDashboard.kpi.completionProgress}
+        <div className="md:col-span-2 xl:col-span-4 p-5 flex items-center gap-4 min-w-0">
+          <div
+            className="relative w-[108px] h-[108px] shrink-0"
+            role="img"
+            aria-label={`${t.studentDashboard.kpi.overallChartAria}: ${clampedOverallPct}%`}
+          >
+            <PieChart width={108} height={108}>
+              <Pie
+                data={progressChartData}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                startAngle={90}
+                endAngle={-270}
+                innerRadius={36}
+                outerRadius={48}
+                paddingAngle={clampedOverallPct > 0 && clampedOverallPct < 100 ? 2 : 0}
+                cornerRadius={clampedOverallPct > 0 && clampedOverallPct < 100 ? 4 : 0}
+                stroke="none"
+                isAnimationActive={false}
+              >
+                <Cell fill={activeRingColor} />
+                <Cell fill={trackRingColor} />
+              </Pie>
+              <Tooltip
+                wrapperStyle={{ zIndex: 20, outline: 'none' }}
+                content={({ active }) => {
+                  if (!active) return null;
+                  return (
+                    <div className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg px-3 py-2 text-xs space-y-1 min-w-[165px]">
+                      <div className="font-semibold text-slate-900 dark:text-white flex items-center justify-between gap-3">
+                        <span>{t.studentDashboard.kpi.completionProgress}</span>
+                        <span className="font-mono tabular-nums text-teal-700 dark:text-teal-400">
+                          {clampedOverallPct}%
+                        </span>
+                      </div>
+                      <div className="border-t border-slate-100 dark:border-slate-800 pt-1 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                        <div className="flex justify-between gap-3">
+                          <span>{t.studentDashboard.kpi.personalDataShort} (35%)</span>
+                          <span className="font-mono">{metrics.dataPct}%</span>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <span>{t.studentDashboard.kpi.documentsShort} (35%)</span>
+                          <span className="font-mono">{metrics.docPct}%</span>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <span>{t.studentDashboard.kpi.financeShort} (30%)</span>
+                          <span className="font-mono">{metrics.financePct}%</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }}
+              />
+            </PieChart>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <span className="font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums leading-none">
+                {clampedOverallPct}%
+              </span>
+            </div>
           </div>
-          <div className="font-display text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
-            {metrics.overallPct}%
-          </div>
-          <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-teal-600 transition-all duration-300"
-              style={{ width: `${metrics.overallPct}%` }}
-            />
-          </div>
-        </MotionCard>
 
-        <MotionCard
-          index={1}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-2 hover:border-teal-300/80 dark:hover:border-teal-800 transition-colors"
-        >
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {t.studentDashboard.kpi.completionProgress}
+            </div>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-600 dark:text-slate-300 truncate">
+                  {t.studentDashboard.kpi.personalDataShort}
+                </span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {metrics.dataPct}%
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-600 dark:text-slate-300 truncate">
+                  {t.studentDashboard.kpi.documentsShort}
+                </span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {metrics.docPct}%
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-600 dark:text-slate-300 truncate">
+                  {t.studentDashboard.kpi.financeShort}
+                </span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {metrics.financePct}%
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="xl:col-span-2 p-5 flex flex-col justify-between gap-2 min-w-0 md:border-t md:border-r xl:border-t-0 xl:border-r-0 border-slate-200 dark:border-slate-800">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.studentDashboard.kpi.dataAndDocs}
           </div>
@@ -421,12 +520,9 @@ export function DashboardView({
               metrics.totalDocs
             )}
           </div>
-        </MotionCard>
+        </div>
 
-        <MotionCard
-          index={2}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-2 hover:border-teal-300/80 dark:hover:border-teal-800 transition-colors"
-        >
+        <div className="xl:col-span-3 p-5 flex flex-col justify-between gap-2 min-w-0 md:border-t xl:border-t-0 border-slate-200 dark:border-slate-800">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.studentDashboard.kpi.registrationFinance}
           </div>
@@ -439,23 +535,24 @@ export function DashboardView({
               metrics.requiredBillsCount
             )}
           </div>
-        </MotionCard>
+        </div>
 
-        <MotionCard
-          index={3}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-2 hover:border-teal-300/80 dark:hover:border-teal-800 transition-colors"
-        >
+        <div className="md:col-span-2 xl:col-span-3 p-5 flex flex-col justify-between gap-2 min-w-0 md:border-t xl:border-t-0 border-slate-200 dark:border-slate-800">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.studentDashboard.kpi.selectionStatus}
           </div>
-          <div className="py-1">
-            <StatusLabel kind={selectionBadge.kind} label={selectionBadge.label} />
+          <div className="py-1 min-w-0">
+            <StatusLabel
+              kind={selectionBadge.kind}
+              label={selectionBadge.label}
+              wrap
+            />
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
             {getFileSelectionLabel(fileSelectionStatus, lang)}
           </div>
-        </MotionCard>
-      </section>
+        </div>
+      </MotionSection>
 
       {fileSelectionStatus === 'tidak_lulus_berkas' && (
         <section className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -568,7 +665,7 @@ export function DashboardView({
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 ${
                     task.done || task.failed
                       ? 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
-                      : 'bg-teal-600 text-white hover:bg-teal-700'
+                      : 'bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500'
                   }`}
                 >
                   {task.cta}
@@ -629,10 +726,13 @@ export function DashboardView({
                         </>
                       )}
                       {item.pdfFileId && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10px] font-semibold">
-                          <FileText className="w-2.5 h-2.5" aria-hidden="true" />
-                          <span>PDF</span>
-                        </span>
+                        <>
+                          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 font-medium">
+                            <FileText className="w-3 h-3 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                            <span>PDF</span>
+                          </span>
+                        </>
                       )}
                     </div>
                     <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-teal-700 dark:text-teal-400 group-hover:text-teal-800 dark:group-hover:text-teal-300 shrink-0">

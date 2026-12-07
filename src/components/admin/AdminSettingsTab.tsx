@@ -14,9 +14,10 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { DEFAULT_SITE_CONFIG } from '../../data/defaultPmbState';
-import { AdminSmtpSettingsView, SiteConfig } from '../../types/pmb';
+import { AdminSmtpSettingsView, LoginBackgroundPreset, SiteConfig } from '../../types/pmb';
 import { getPublicFileUrl, pmbApi } from '../../utils/api';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { LOGIN_BACKGROUND_PRESETS } from '../loginBackgroundPresets';
 import {
   MotionCard,
   MotionSection,
@@ -29,6 +30,8 @@ interface AdminSettingsTabProps {
   onSaveSettings: (partial: Partial<SiteConfig>) => void;
   onUploadLogo?: (file: File) => Promise<void>;
   onDeleteLogo?: () => Promise<void>;
+  onUploadLoginBackground?: (file: File) => Promise<void>;
+  onDeleteLoginBackground?: () => Promise<void>;
   onRequestReset?: () => void;
   onNotify?: (message: string, kind?: 'success' | 'error') => void;
 }
@@ -52,12 +55,16 @@ export function AdminSettingsTab({
   onSaveSettings,
   onUploadLogo,
   onDeleteLogo,
+  onUploadLoginBackground,
+  onDeleteLoginBackground,
   onRequestReset,
   onNotify,
 }: AdminSettingsTabProps) {
   const { t } = useLanguage();
   const logoInputRef = useRef<HTMLInputElement | null>(null);
   const [logoBusy, setLogoBusy] = useState(false);
+  const bgInputRef = useRef<HTMLInputElement | null>(null);
+  const [bgBusy, setBgBusy] = useState(false);
 
   const [smtpInfo, setSmtpInfo] = useState<AdminSmtpSettingsView | null>(null);
   const [smtpForm, setSmtpForm] = useState({
@@ -254,6 +261,32 @@ export function AdminSettingsTab({
     }
   };
 
+  const handleBgFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !onUploadLoginBackground) return;
+    setBgBusy(true);
+    try {
+      await onUploadLoginBackground(file);
+    } finally {
+      setBgBusy(false);
+    }
+  };
+
+  const handleRemoveBg = async () => {
+    if (!onDeleteLoginBackground) return;
+    setBgBusy(true);
+    try {
+      await onDeleteLoginBackground();
+    } finally {
+      setBgBusy(false);
+    }
+  };
+
+  const handleSelectBgPreset = (preset: LoginBackgroundPreset) => {
+    onSaveSettings({ loginBackgroundPreset: preset });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedSteps = form.loginFlowSteps
@@ -301,7 +334,7 @@ export function AdminSettingsTab({
   };
 
   const inputClass =
-    'w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-600';
+    'w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500';
 
   return (
     <div className="space-y-6">
@@ -310,7 +343,7 @@ export function AdminSettingsTab({
           index={0}
           className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-1"
         >
-          <div className="flex items-center gap-2 text-xs font-medium text-blue-700 dark:text-blue-400">
+          <div className="flex items-center gap-2 text-xs font-medium text-teal-700 dark:text-teal-400">
             <Sliders className="w-4 h-4" aria-hidden="true" />
             <span>{t.adminSettings.eyebrow}</span>
           </div>
@@ -403,6 +436,147 @@ export function AdminSettingsTab({
                 <span>{t.adminSettings.logoRemoveBtn}</span>
               </button>
             )}
+          </div>
+        </MotionSection>
+
+        {/* Login Background Card */}
+        <MotionSection
+          index={1}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0">
+              <WordRevealHeading
+                as="h3"
+                text={t.adminSettings.loginBgTitle}
+                className="font-display text-base font-bold text-slate-900 dark:text-white"
+              />
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {t.adminSettings.loginBgSubtitle}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {t.adminSettings.loginBgHint}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <input
+                ref={bgInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleBgFileChange}
+                className="hidden"
+              />
+              {onUploadLoginBackground && (
+                <button
+                  type="button"
+                  disabled={bgBusy}
+                  onClick={() => bgInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-xs font-semibold transition-colors"
+                >
+                  {bgBusy ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {bgBusy ? t.adminSettings.loginBgUploading : t.adminSettings.loginBgUploadBtn}
+                  </span>
+                </button>
+              )}
+              {onDeleteLoginBackground && siteConfig.loginBackgroundFileId && (
+                <button
+                  type="button"
+                  disabled={bgBusy}
+                  onClick={handleRemoveBg}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 text-red-700 dark:text-red-400 text-xs font-semibold transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t.adminSettings.loginBgRemoveBtn}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              {t.adminSettings.loginBgPresetLabel}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
+              {LOGIN_BACKGROUND_PRESETS.map((preset) => {
+                const activePreset = siteConfig.loginBackgroundPreset ?? 'clean';
+                const isSelected = activePreset === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleSelectBgPreset(preset.id)}
+                    className={`group text-left rounded-lg border p-2 transition-all ${
+                      isSelected
+                        ? 'border-teal-700 dark:border-teal-500 ring-2 ring-teal-500/25 bg-teal-50/40 dark:bg-teal-950/30'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800/60'
+                    }`}
+                  >
+                    <div className="h-14 w-full rounded-md overflow-hidden border border-slate-200 dark:border-slate-700 mb-2 relative">
+                      {preset.imageUrl ? (
+                        <img
+                          src={preset.imageUrl}
+                          alt={t.adminSettings.loginBgPresetNames[preset.id]}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : preset.id === 'architectural_grid' ? (
+                        <div
+                          className="w-full h-full bg-slate-50 dark:bg-slate-900"
+                          style={{
+                            backgroundImage:
+                              'linear-gradient(to right, rgba(15, 118, 110, 0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 118, 110, 0.16) 1px, transparent 1px)',
+                            backgroundSize: '12px 12px',
+                          }}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-950" />
+                      )}
+                      {isSelected && (
+                        <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-teal-700 text-white flex items-center justify-center">
+                          <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">
+                      {t.adminSettings.loginBgPresetNames[preset.id]}
+                    </div>
+                  </button>
+                );
+              })}
+
+              {siteConfig.loginBackgroundFileId && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectBgPreset('custom_image')}
+                  className={`group text-left rounded-lg border p-2 transition-all ${
+                    siteConfig.loginBackgroundPreset === 'custom_image'
+                      ? 'border-teal-700 dark:border-teal-500 ring-2 ring-teal-500/25 bg-teal-50/40 dark:bg-teal-950/30'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800/60'
+                  }`}
+                >
+                  <div className="h-14 w-full rounded-md overflow-hidden border border-slate-200 dark:border-slate-700 mb-2 relative">
+                    <img
+                      src={getPublicFileUrl(siteConfig.loginBackgroundFileId)}
+                      alt={t.adminSettings.loginBgPresetNames.custom_image}
+                      className="w-full h-full object-cover"
+                    />
+                    {siteConfig.loginBackgroundPreset === 'custom_image' && (
+                      <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-teal-700 text-white flex items-center justify-center">
+                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">
+                    {t.adminSettings.loginBgPresetNames.custom_image}
+                  </div>
+                </button>
+              )}
+            </div>
           </div>
         </MotionSection>
 
@@ -743,7 +917,7 @@ export function AdminSettingsTab({
 
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold transition-colors"
             >
               <Save className="w-4 h-4" aria-hidden="true" />
               <span>{t.adminSettings.saveBtn}</span>
@@ -776,11 +950,11 @@ export function AdminSettingsTab({
 
             {smtpInfo && (
               <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold shrink-0 border ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium shrink-0 border ${
                   smtpInfo.source === 'admin'
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-300'
                     : smtpInfo.source === 'env'
-                      ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/60 text-blue-700 dark:text-blue-300'
+                      ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900/60 text-teal-700 dark:text-teal-300'
                       : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                 }`}
               >

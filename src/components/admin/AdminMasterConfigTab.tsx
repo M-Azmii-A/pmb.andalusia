@@ -245,7 +245,7 @@ export function AdminMasterConfigTab({
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
       >
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-medium text-blue-700 dark:text-blue-400">
+          <div className="flex items-center gap-2 text-xs font-medium text-teal-700 dark:text-teal-400">
             <Layers className="w-4 h-4" aria-hidden="true" />
             <span>{t.adminMaster.eyebrow}</span>
           </div>
@@ -281,7 +281,7 @@ export function AdminMasterConfigTab({
       >
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Landmark className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+            <Landmark className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" aria-hidden="true" />
             <div>
               <WordRevealHeading
                 as="h3"
@@ -304,7 +304,7 @@ export function AdminMasterConfigTab({
               setAccNote('');
               setAccFormOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t.adminMaster.addAccountBtn}</span>
@@ -326,7 +326,7 @@ export function AdminMasterConfigTab({
                   value={accBankName}
                   onChange={(e) => setAccBankName(e.target.value)}
                   placeholder={t.adminMaster.bankNamePlaceholder}
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   required
                 />
               </div>
@@ -340,7 +340,7 @@ export function AdminMasterConfigTab({
                   value={accNumber}
                   onChange={(e) => setAccNumber(e.target.value)}
                   placeholder={t.adminMaster.accountNumberPlaceholder}
-                  className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs font-mono tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   required
                 />
               </div>
@@ -354,7 +354,7 @@ export function AdminMasterConfigTab({
                   value={accHolder}
                   onChange={(e) => setAccHolder(e.target.value)}
                   placeholder={t.adminMaster.accountHolderPlaceholder}
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                   required
                 />
               </div>
@@ -368,7 +368,7 @@ export function AdminMasterConfigTab({
                   value={accNote}
                   onChange={(e) => setAccNote(e.target.value)}
                   placeholder={t.adminMaster.accountNotePlaceholder}
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                 />
               </div>
             </div>
@@ -383,7 +383,7 @@ export function AdminMasterConfigTab({
               </button>
               <button
                 type="submit"
-                className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+                className="px-3.5 py-1.5 rounded-lg bg-teal-700 dark:bg-teal-600 text-white text-xs font-semibold"
               >
                 {editingAccId
                   ? t.adminMaster.saveAccountBtn
@@ -407,7 +407,7 @@ export function AdminMasterConfigTab({
                   <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
                     ·
                   </span>
-                  <span className="font-mono font-bold text-blue-700 dark:text-blue-400 tabular-nums text-sm">
+                  <span className="font-mono font-bold text-teal-700 dark:text-teal-400 tabular-nums text-sm">
                     {acc.accountNumber}
                   </span>
                   <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
@@ -499,14 +499,14 @@ export function AdminMasterConfigTab({
                   }
                 }}
                 placeholder={group.placeholder}
-                className="flex-1 min-w-0 px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                className="flex-1 min-w-0 px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
               />
               <button
                 type="button"
                 onClick={() =>
                   addStringOption(group.key, group.value, () => group.setValue(''))
                 }
-                className="p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white shrink-0"
+                className="p-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shrink-0"
                 aria-label={`${t.common.add} ${group.title}`}
               >
                 <Plus className="w-4 h-4" />
@@ -544,7 +544,7 @@ export function AdminMasterConfigTab({
                               commitListEdit();
                             }
                           }}
-                          className="flex-1 min-w-0 px-2.5 py-1 text-xs bg-white dark:bg-slate-800 border border-blue-400 rounded-md text-slate-900 dark:text-slate-100 focus:outline-none"
+                          className="flex-1 min-w-0 px-2.5 py-1 text-xs bg-white dark:bg-slate-800 border border-teal-500 rounded-md text-slate-900 dark:text-slate-100 focus:outline-none"
                           autoFocus
                         />
                         <button
@@ -579,7 +579,7 @@ export function AdminMasterConfigTab({
                                 value: item,
                               })
                             }
-                            className="p-1 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded"
+                            className="p-1 text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 rounded"
                             aria-label={`${t.common.edit} ${displayLabel}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -629,7 +629,7 @@ export function AdminMasterConfigTab({
               setDocRequired(true);
               setDocFormOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t.adminMaster.addDocTemplateBtn}</span>
@@ -647,7 +647,7 @@ export function AdminMasterConfigTab({
                 value={docName}
                 onChange={(e) => setDocName(e.target.value)}
                 placeholder={t.adminMaster.docNamePlaceholder}
-                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                 required
               />
               <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 px-2">
@@ -655,7 +655,7 @@ export function AdminMasterConfigTab({
                   type="checkbox"
                   checked={docRequired}
                   onChange={(e) => setDocRequired(e.target.checked)}
-                  className="rounded border-slate-300 text-blue-600"
+                  className="rounded border-slate-300 text-teal-700"
                 />
                 <span>{t.adminMaster.docRequiredCheckbox}</span>
               </label>
@@ -665,7 +665,7 @@ export function AdminMasterConfigTab({
               value={docDesc}
               onChange={(e) => setDocDesc(e.target.value)}
               placeholder={t.adminMaster.docDescPlaceholder}
-              className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+              className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -677,7 +677,7 @@ export function AdminMasterConfigTab({
               </button>
               <button
                 type="submit"
-                className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+                className="px-3.5 py-1.5 rounded-lg bg-teal-700 dark:bg-teal-600 text-white text-xs font-semibold"
               >
                 {editingDocId ? t.adminMaster.saveDocBtn : t.adminMaster.addDocBtn}
               </button>
@@ -778,7 +778,7 @@ export function AdminMasterConfigTab({
               setFinRequiredForCard(true);
               setFinFormOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t.adminMaster.addFinTemplateBtn}</span>
@@ -796,7 +796,7 @@ export function AdminMasterConfigTab({
                 value={finTitle}
                 onChange={(e) => setFinTitle(e.target.value)}
                 placeholder={t.adminMaster.finTitlePlaceholder}
-                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                 required
               />
               <input
@@ -805,7 +805,7 @@ export function AdminMasterConfigTab({
                 value={finAmount}
                 onChange={(e) => setFinAmount(e.target.value)}
                 placeholder={t.adminMaster.finAmountPlaceholder}
-                className="px-3 py-2 text-xs font-mono tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs font-mono tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                 required
               />
               <input
@@ -813,7 +813,7 @@ export function AdminMasterConfigTab({
                 value={finDueDate}
                 onChange={(e) => setFinDueDate(e.target.value)}
                 placeholder={t.adminMaster.finDuePlaceholder}
-                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
               />
             </div>
 
@@ -823,7 +823,7 @@ export function AdminMasterConfigTab({
                 onChange={(e) =>
                   setFinCategory(e.target.value as FinanceTemplate['category'])
                 }
-                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
               >
                 <option value="pendaftaran">{t.adminMaster.finCatReg}</option>
                 <option value="kesehatan">{t.adminMaster.finCatHealth}</option>
@@ -835,7 +835,7 @@ export function AdminMasterConfigTab({
                 value={finDesc}
                 onChange={(e) => setFinDesc(e.target.value)}
                 placeholder={t.adminMaster.finDescPlaceholder}
-                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                className="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
               />
 
               <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 px-1">
@@ -843,7 +843,7 @@ export function AdminMasterConfigTab({
                   type="checkbox"
                   checked={finRequiredForCard}
                   onChange={(e) => setFinRequiredForCard(e.target.checked)}
-                  className="rounded border-slate-300 text-blue-600"
+                  className="rounded border-slate-300 text-teal-700"
                 />
                 <span>{t.adminMaster.finReqCardCheckbox}</span>
               </label>
@@ -859,7 +859,7 @@ export function AdminMasterConfigTab({
               </button>
               <button
                 type="submit"
-                className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+                className="px-3.5 py-1.5 rounded-lg bg-teal-700 dark:bg-teal-600 text-white text-xs font-semibold"
               >
                 {editingFinId ? t.adminMaster.saveFinBtn : t.adminMaster.addFinBtn}
               </button>

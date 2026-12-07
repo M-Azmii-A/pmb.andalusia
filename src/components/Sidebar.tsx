@@ -16,9 +16,10 @@ import {
   Home,
   CreditCard,
   FileText,
-  GraduationCap,
+  UserCog,
 } from 'lucide-react';
 import {
+  AdminPermission,
   AdmissionMetrics,
   AdminTabId,
   SiteConfig,
@@ -27,12 +28,15 @@ import {
 } from '../types/pmb';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getPublicFileUrl } from '../utils/api';
+import { hasAdminPermission } from '../utils/metrics';
 
 interface SidebarProps {
   activeRole: UserRole;
   activeTab: TabId;
   activeAdminTab: AdminTabId;
   verificationFocus?: 'all' | 'docs' | 'payments';
+  permissions?: AdminPermission[];
+  isSuperAdmin?: boolean;
   onSelectTab: (tab: TabId) => void;
   onSelectAdminTab: (
     tab: AdminTabId,
@@ -43,7 +47,6 @@ interface SidebarProps {
   totalApplicants: number;
   pendingDocsCount?: number;
   pendingBillsCount?: number;
-  pendingGraduationCount?: number;
   isOpen: boolean;
   onClose: () => void;
   onLogout: () => void;
@@ -68,6 +71,8 @@ export function Sidebar({
   activeTab,
   activeAdminTab,
   verificationFocus = 'all',
+  permissions,
+  isSuperAdmin,
   onSelectTab,
   onSelectAdminTab,
   siteConfig,
@@ -75,7 +80,6 @@ export function Sidebar({
   totalApplicants,
   pendingDocsCount = 0,
   pendingBillsCount = 0,
-  pendingGraduationCount = 0,
   isOpen,
   onClose,
   onLogout,
@@ -87,12 +91,13 @@ export function Sidebar({
     ? getPublicFileUrl(siteConfig.logoFileId)
     : undefined;
 
-  const adminSections: {
+  const rawAdminSections: {
     heading: string;
     items: {
       id: string;
       tab: AdminTabId;
       focus?: 'all' | 'docs' | 'payments';
+      permission: AdminPermission;
       label: string;
       icon: typeof Users;
       badge?: number;
@@ -105,6 +110,7 @@ export function Sidebar({
         {
           id: 'nav-applicants',
           tab: 'applicants',
+          permission: 'applicants',
           label: t.sidebar.adminNav.applicants,
           icon: Users,
           badge: totalApplicants,
@@ -114,6 +120,7 @@ export function Sidebar({
           id: 'nav-docs',
           tab: 'verification',
           focus: 'docs',
+          permission: 'verification',
           label: t.sidebar.adminNav.docs,
           icon: FileText,
           badge: pendingDocsCount,
@@ -124,19 +131,12 @@ export function Sidebar({
           id: 'nav-payments',
           tab: 'verification',
           focus: 'payments',
+          permission: 'verification',
           label: t.sidebar.adminNav.payments,
           icon: CreditCard,
           badge: pendingBillsCount,
           activeMatch:
             activeAdminTab === 'verification' && verificationFocus === 'payments',
-        },
-        {
-          id: 'nav-graduation',
-          tab: 'graduation',
-          label: t.sidebar.adminNav.graduation,
-          icon: GraduationCap,
-          badge: pendingGraduationCount,
-          activeMatch: activeAdminTab === 'graduation',
         },
       ],
     },
@@ -146,6 +146,7 @@ export function Sidebar({
         {
           id: 'nav-master',
           tab: 'master',
+          permission: 'master',
           label: t.sidebar.adminNav.master,
           icon: Layers,
           activeMatch: activeAdminTab === 'master',
@@ -153,13 +154,23 @@ export function Sidebar({
         {
           id: 'nav-announcements',
           tab: 'announcements',
+          permission: 'announcements',
           label: t.sidebar.adminNav.announcements,
           icon: Megaphone,
           activeMatch: activeAdminTab === 'announcements',
         },
         {
+          id: 'nav-admins',
+          tab: 'admins',
+          permission: 'manage_admins',
+          label: t.sidebar.adminNav.admins,
+          icon: UserCog,
+          activeMatch: activeAdminTab === 'admins',
+        },
+        {
           id: 'nav-settings',
           tab: 'settings',
+          permission: 'settings',
           label: t.sidebar.adminNav.settings,
           icon: Sliders,
           activeMatch: activeAdminTab === 'settings',
@@ -167,6 +178,15 @@ export function Sidebar({
       ],
     },
   ];
+
+  const adminSections = rawAdminSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) =>
+        hasAdminPermission(permissions, isSuperAdmin, item.permission)
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
 
   return (
     <>
@@ -206,8 +226,8 @@ export function Sidebar({
               </div>
             ) : (
               <div
-                className={`w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 ${
-                  isAdmin ? 'bg-blue-600' : 'bg-teal-600'
+                className={`w-10 h-10 rounded-lg text-white flex items-center justify-center shrink-0 ${
+                  isAdmin ? 'bg-teal-700 dark:bg-teal-600' : 'bg-teal-600'
                 }`}
               >
                 <HeartPulse className="w-5 h-5" aria-hidden="true" />
@@ -316,9 +336,9 @@ export function Sidebar({
                   onSelectAdminTab('home', 'all');
                   onClose();
                 }}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
                   activeAdminTab === 'home'
-                    ? 'bg-blue-600 text-white shadow-xs'
+                    ? 'bg-teal-700 dark:bg-teal-600 text-white'
                     : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
@@ -328,13 +348,14 @@ export function Sidebar({
             </div>
 
             {adminSections.map((section) => (
-              <div key={section.heading} className="space-y-1.5">
-                <div className="px-3 text-[10px] font-bold tracking-[0.12em] text-slate-400 dark:text-slate-500 uppercase">
+              <div key={section.heading} className="space-y-1">
+                <div className="px-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   {section.heading}
                 </div>
                 <div className="space-y-0.5">
                   {section.items.map((item) => {
                     const Icon = item.icon;
+                    const isQueueItem = item.tab !== 'applicants';
                     return (
                       <button
                         key={item.id}
@@ -343,9 +364,9 @@ export function Sidebar({
                           onSelectAdminTab(item.tab, item.focus ?? 'all');
                           onClose();
                         }}
-                        className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+                        className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
                           item.activeMatch
-                            ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
+                            ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-semibold'
                             : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
@@ -353,7 +374,7 @@ export function Sidebar({
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
                               item.activeMatch
-                                ? 'text-blue-600 dark:text-blue-400'
+                                ? 'text-teal-700 dark:text-teal-400'
                                 : 'text-slate-400 dark:text-slate-500'
                             }`}
                             aria-hidden="true"
@@ -362,7 +383,15 @@ export function Sidebar({
                         </span>
 
                         {typeof item.badge === 'number' && item.badge > 0 && (
-                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold tabular-nums inline-flex items-center justify-center shrink-0">
+                          <span
+                            className={`font-mono text-xs tabular-nums shrink-0 ${
+                              item.activeMatch
+                                ? 'text-teal-700 dark:text-teal-300 font-semibold'
+                                : isQueueItem
+                                  ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                                  : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
                             {item.badge}
                           </span>
                         )}
@@ -377,13 +406,7 @@ export function Sidebar({
 
         {/* Footer */}
         {isAdmin ? (
-          <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5 bg-gradient-to-b from-white to-teal-50/50 dark:from-slate-900 dark:to-slate-900">
-            <div className="rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-100 dark:border-teal-900/60 px-3.5 py-3 text-center">
-              <p className="text-[11px] italic font-medium text-teal-900 dark:text-teal-200 leading-relaxed">
-                {t.sidebar.adminQuote}
-              </p>
-            </div>
-
+          <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <div
               className={`grid gap-2 ${onRequestReset ? 'grid-cols-2' : 'grid-cols-1'}`}
             >

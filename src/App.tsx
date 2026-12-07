@@ -12,6 +12,7 @@ import {
   getFileSelectionLabel,
   getGraduationLabel,
   getOfflineCbtLabel,
+  hasAdminPermission,
 } from './utils/metrics';
 import {
   fetchProtectedFileDataUrl,
@@ -25,6 +26,7 @@ import {
   routeToPath,
 } from './utils/routing';
 import {
+  AdminPermission,
   AdminTabId,
   AnnouncementItem,
   ApplicantRecord,
@@ -97,9 +99,9 @@ const AdminSettingsTab = lazy(() =>
     default: m.AdminSettingsTab,
   }))
 );
-const AdminTestGraduationTab = lazy(() =>
-  import('./components/admin/AdminTestGraduationTab').then((m) => ({
-    default: m.AdminTestGraduationTab,
+const AdminAccountsTab = lazy(() =>
+  import('./components/admin/AdminAccountsTab').then((m) => ({
+    default: m.AdminAccountsTab,
   }))
 );
 const AdminEmailNudgeModal = lazy(() =>
@@ -107,6 +109,27 @@ const AdminEmailNudgeModal = lazy(() =>
     default: m.AdminEmailNudgeModal,
   }))
 );
+
+function canAccessAdminTab(
+  tab: AdminTabId,
+  session: AuthSession | null
+): boolean {
+  if (!session || session.role !== 'admin') return false;
+  if (tab === 'home') return true;
+  const requiredByTab: Record<Exclude<AdminTabId, 'home'>, AdminPermission> = {
+    applicants: 'applicants',
+    verification: 'verification',
+    announcements: 'announcements',
+    master: 'master',
+    admins: 'manage_admins',
+    settings: 'settings',
+  };
+  return hasAdminPermission(
+    session.permissions,
+    session.isSuperAdmin,
+    requiredByTab[tab]
+  );
+}
 
 type ToastKind = 'success' | 'error';
 
@@ -273,8 +296,17 @@ export default function App() {
       const parsed = parsePathname(window.location.pathname);
       if (authSession.role === 'admin') {
         if (parsed.kind === 'admin') {
-          setActiveAdminTab(parsed.tab);
-          setAdminVerificationFocus(parsed.verificationFocus);
+          if (canAccessAdminTab(parsed.tab, authSession)) {
+            setActiveAdminTab(parsed.tab);
+            setAdminVerificationFocus(parsed.verificationFocus);
+          } else {
+            setActiveAdminTab('home');
+            setAdminVerificationFocus('all');
+            syncUrl(
+              { kind: 'admin', tab: 'home', verificationFocus: 'all' },
+              true
+            );
+          }
         } else {
           syncUrl(
             {
@@ -369,15 +401,16 @@ export default function App() {
     [applicants]
   );
 
-  const pendingGraduationCount = useMemo(
-    () =>
-      applicants.filter(
-        (app) =>
-          app.fileSelectionStatus === 'lulus_berkas' &&
-          app.graduationStatus === 'dalam_proses'
-      ).length,
-    [applicants]
-  );
+  // Guard against accessing an admin tab without permission
+  useEffect(() => {
+    if (
+      authSession?.role === 'admin' &&
+      !canAccessAdminTab(activeAdminTab, authSession)
+    ) {
+      setActiveAdminTab('home');
+      setAdminVerificationFocus('all');
+    }
+  }, [authSession, activeAdminTab]);
 
   const pendingVerificationCount = pendingDocsCount + pendingBillsCount;
 
@@ -447,8 +480,11 @@ export default function App() {
     if (res.role === 'admin') {
       setAuthSession({
         role: 'admin',
+        adminId: res.adminId,
         adminName: res.adminName,
         adminEmail: res.adminEmail,
+        isSuperAdmin: res.isSuperAdmin,
+        permissions: res.permissions,
         token: res.token,
       });
       setApplicants(res.applicants);
@@ -491,26 +527,6 @@ export default function App() {
     showToast(t.toasts.registerSuccess(res.applicant.registrationNumber));
   };
 
-  const handleActivateStudent = async (payload: {
-    registrationNumber: string;
-    email: string;
-    password: string;
-  }) => {
-    const res = await pmbApi.activateStudentAccount(payload);
-    setSiteConfig(res.siteConfig);
-    setAuthSession({
-      role: 'student',
-      applicantId: res.applicant.id,
-      token: res.token,
-    });
-    setApplicants([res.applicant]);
-    setNotificationLogs(res.notificationLogs ?? []);
-    setStudentActivityLogs(res.activityLogs ?? []);
-    setActiveTab('dashboard');
-    setMobileMenuOpen(false);
-    showToast(t.toasts.activateSuccess(res.applicant.student.fullName));
-  };
-
   const handleClaimAdmin = async (payload: {
     name: string;
     email: string;
@@ -521,8 +537,11 @@ export default function App() {
     setSiteConfig(res.siteConfig);
     setAuthSession({
       role: 'admin',
+      adminId: res.adminId,
       adminName: res.adminName,
       adminEmail: res.adminEmail,
+      isSuperAdmin: res.isSuperAdmin,
+      permissions: res.permissions,
       token: res.token,
     });
     setApplicants(res.applicants);
@@ -1104,6 +1123,34 @@ export default function App() {
     }
   };
 
+  const handleUploadAdminLoginBackground = async (file: File) => {
+    if (!authSession || authSession.role !== 'admin') return;
+    try {
+      const res = await pmbApi.uploadAdminLoginBackground(authSession.token, file);
+      setSiteConfig(res.siteConfig);
+      showToast(t.toasts.adminLoginBgUpdated);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : t.toasts.adminLoginBgError,
+        'error'
+      );
+    }
+  };
+
+  const handleDeleteAdminLoginBackground = async () => {
+    if (!authSession || authSession.role !== 'admin') return;
+    try {
+      const res = await pmbApi.deleteAdminLoginBackground(authSession.token);
+      setSiteConfig(res.siteConfig);
+      showToast(t.toasts.adminLoginBgRemoved);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : t.toasts.adminLoginBgError,
+        'error'
+      );
+    }
+  };
+
   const handleSendNudgeEmails = async (payload: {
     applicantIds: string[];
     customNote?: string;
@@ -1137,10 +1184,13 @@ export default function App() {
     }
   };
 
-  const handleConfirmReset = async () => {
+  const handleConfirmReset = async (password: string, confirmText: string) => {
     if (!authSession || authSession.role !== 'admin') return;
     try {
-      const res = await pmbApi.adminResetDemo(authSession.token);
+      const res = await pmbApi.adminResetDemo(authSession.token, {
+        password,
+        confirmText,
+      });
       setSiteConfig(res.siteConfig);
       setApplicants(res.applicants);
       setNotificationLogs([]);
@@ -1151,11 +1201,9 @@ export default function App() {
       setResetModalOpen(false);
       showToast(t.toasts.adminResetSuccess);
     } catch (err) {
-      setResetModalOpen(false);
-      showToast(
-        err instanceof Error ? err.message : t.toasts.adminResetError,
-        'error'
-      );
+      const msg = err instanceof Error ? err.message : t.toasts.adminResetError;
+      showToast(msg, 'error');
+      throw err instanceof Error ? err : new Error(msg);
     }
   };
 
@@ -1181,9 +1229,51 @@ export default function App() {
     }
   };
 
-  const isAuthenticatedAdmin = authSession?.role === 'admin';
+  const adminSession = authSession?.role === 'admin' ? authSession : null;
+  const isAuthenticatedAdmin = Boolean(adminSession);
   const isAuthenticatedStudent =
     authSession?.role === 'student' && loggedInStudent && studentMetrics;
+
+  const canManageApplicants = Boolean(
+    adminSession &&
+      hasAdminPermission(
+        adminSession.permissions,
+        adminSession.isSuperAdmin,
+        'applicants'
+      )
+  );
+  const canManageVerification = Boolean(
+    adminSession &&
+      hasAdminPermission(
+        adminSession.permissions,
+        adminSession.isSuperAdmin,
+        'verification'
+      )
+  );
+  const canSendNudge = Boolean(
+    adminSession &&
+      hasAdminPermission(
+        adminSession.permissions,
+        adminSession.isSuperAdmin,
+        ['verification', 'applicants']
+      )
+  );
+  const canResetData = Boolean(
+    adminSession &&
+      hasAdminPermission(
+        adminSession.permissions,
+        adminSession.isSuperAdmin,
+        'reset_data'
+      )
+  );
+  const canManageSettings = Boolean(
+    adminSession &&
+      hasAdminPermission(
+        adminSession.permissions,
+        adminSession.isSuperAdmin,
+        'settings'
+      )
+  );
 
   if (bootstrapping) {
     return (
@@ -1202,7 +1292,6 @@ export default function App() {
           adminClaimRequired={adminClaimRequired}
           onLogin={handleLogin}
           onRegister={handleRegister}
-          onActivateStudent={handleActivateStudent}
           onClaimAdmin={handleClaimAdmin}
         />
       ) : (
@@ -1212,8 +1301,11 @@ export default function App() {
             activeTab={activeTab}
             activeAdminTab={activeAdminTab}
             verificationFocus={adminVerificationFocus}
+            permissions={adminSession?.permissions}
+            isSuperAdmin={adminSession?.isSuperAdmin}
             onSelectTab={navigateStudentTab}
             onSelectAdminTab={(tab, focus) => {
+              if (!canAccessAdminTab(tab, authSession)) return;
               setActiveAdminTab(tab);
               setAdminVerificationFocus(focus ?? 'all');
             }}
@@ -1222,13 +1314,10 @@ export default function App() {
             totalApplicants={applicants.length}
             pendingDocsCount={pendingDocsCount}
             pendingBillsCount={pendingBillsCount}
-            pendingGraduationCount={pendingGraduationCount}
             isOpen={mobileMenuOpen}
             onClose={() => setMobileMenuOpen(false)}
             onLogout={handleRequestLogout}
-            onRequestReset={
-              isAuthenticatedAdmin ? () => setResetModalOpen(true) : undefined
-            }
+            onRequestReset={canResetData ? () => setResetModalOpen(true) : undefined}
           />
 
           <div className="flex-1 lg:pl-[280px] flex flex-col min-w-0">
@@ -1239,19 +1328,22 @@ export default function App() {
               institutionShortName={siteConfig.institutionShortName}
               academicYear={siteConfig.academicYear}
               pendingVerificationCount={pendingVerificationCount}
+              canViewVerificationQueue={canManageVerification}
+              canExportAdminPdf={canManageApplicants}
               userName={
-                isAuthenticatedAdmin
-                  ? authSession.adminName
+                adminSession
+                  ? adminSession.adminName
                   : loggedInStudent?.student.fullName || t.common.studentFallback
               }
               userSubLabel={
-                isAuthenticatedAdmin
-                  ? authSession.adminEmail
+                adminSession
+                  ? adminSession.adminEmail
                   : loggedInStudent?.registrationNumber || ''
               }
               onOpenMobileMenu={() => setMobileMenuOpen(true)}
               onOpenCardModal={() => navigateStudentTab('cetakkartu')}
               onOpenVerification={() => {
+                if (!canManageVerification) return;
                 setActiveAdminTab('verification');
                 setAdminVerificationFocus('all');
               }}
@@ -1260,14 +1352,19 @@ export default function App() {
             />
 
             <main className="flex-1 w-full max-w-[1260px] mx-auto px-4 sm:px-7 py-7">
-              {isAuthenticatedAdmin ? (
+              {adminSession ? (
                 <Suspense fallback={<LazyFallback />}>
                   {activeAdminTab === 'home' && (
                     <AdminHomeView
                       applicants={applicants}
                       siteConfig={siteConfig}
-                      onOpenEmailNudgeModal={() => setNudgeModalOpen(true)}
+                      permissions={adminSession.permissions}
+                      isSuperAdmin={adminSession.isSuperAdmin}
+                      onOpenEmailNudgeModal={
+                        canSendNudge ? () => setNudgeModalOpen(true) : undefined
+                      }
                       onNavigateAdmin={(tab, options) => {
+                        if (!canAccessAdminTab(tab, authSession)) return;
                         setActiveAdminTab(tab);
                         if (options?.verificationFocus) {
                           setAdminVerificationFocus(options.verificationFocus);
@@ -1281,108 +1378,117 @@ export default function App() {
                     />
                   )}
 
-                  {activeAdminTab === 'applicants' && (
-                    <AdminDashboardView
-                      applicants={applicants}
-                      siteConfig={siteConfig}
-                      initialApplicantId={focusedApplicantId}
-                      onClearInitialApplicant={() => setFocusedApplicantId(null)}
-                      onAddApplicant={handleAdminAddApplicant}
-                      onUpdateApplicantFull={handleAdminUpdateApplicantFull}
-                      onDeleteApplicant={handleAdminDeleteApplicant}
-                      onVerifySingleDoc={handleAdminVerifySingleDoc}
-                      onVerifyAllDocs={handleAdminVerifyAllDocs}
-                      onVerifyFinanceBill={handleAdminVerifyFinanceBill}
-                      onSetFileSelection={handleAdminSetFileSelection}
-                      onSetOfflineCbt={handleAdminSetOfflineCbt}
-                      onSetGraduationStatus={handleAdminSetGraduationStatus}
-                      onOpenEmailNudgeModal={() => setNudgeModalOpen(true)}
-                      onPreviewDoc={(doc, studentName) =>
-                        handlePreviewDoc(
-                          doc,
-                          `${translateDocumentField(doc.id, 'name', doc.name, lang)} — ${studentName}`
-                        )
-                      }
-                      onPreviewPayment={(bill, studentName) =>
-                        handlePreviewPaymentProof(
-                          bill,
-                          `${translateFinanceField(bill.id, 'title', bill.title, lang)} — ${studentName}`
-                        )
-                      }
-                    />
-                  )}
+                  {activeAdminTab === 'applicants' &&
+                    canAccessAdminTab('applicants', authSession) && (
+                      <AdminDashboardView
+                        applicants={applicants}
+                        siteConfig={siteConfig}
+                        initialApplicantId={focusedApplicantId}
+                        onClearInitialApplicant={() => setFocusedApplicantId(null)}
+                        onAddApplicant={handleAdminAddApplicant}
+                        onUpdateApplicantFull={handleAdminUpdateApplicantFull}
+                        onDeleteApplicant={handleAdminDeleteApplicant}
+                        onVerifySingleDoc={handleAdminVerifySingleDoc}
+                        onVerifyAllDocs={handleAdminVerifyAllDocs}
+                        onVerifyFinanceBill={handleAdminVerifyFinanceBill}
+                        onSetFileSelection={handleAdminSetFileSelection}
+                        onSetOfflineCbt={handleAdminSetOfflineCbt}
+                        onSetGraduationStatus={handleAdminSetGraduationStatus}
+                        onOpenEmailNudgeModal={
+                          canSendNudge ? () => setNudgeModalOpen(true) : undefined
+                        }
+                        onPreviewDoc={(doc, studentName) =>
+                          handlePreviewDoc(
+                            doc,
+                            `${translateDocumentField(doc.id, 'name', doc.name, lang)} — ${studentName}`
+                          )
+                        }
+                        onPreviewPayment={(bill, studentName) =>
+                          handlePreviewPaymentProof(
+                            bill,
+                            `${translateFinanceField(bill.id, 'title', bill.title, lang)} — ${studentName}`
+                          )
+                        }
+                      />
+                    )}
 
-                  {activeAdminTab === 'verification' && (
-                    <AdminVerificationTab
-                      applicants={applicants}
-                      siteConfig={siteConfig}
-                      focusFilter={adminVerificationFocus}
-                      onChangeFocusFilter={setAdminVerificationFocus}
-                      onVerifyDoc={handleAdminVerifySingleDoc}
-                      onVerifyManyDocs={handleAdminVerifyManyDocs}
-                      onRejectDoc={handleAdminRejectDoc}
-                      onVerifyFinanceBill={handleAdminVerifyFinanceBill}
-                      onRejectFinanceBill={handleAdminRejectFinanceBill}
-                      onSetFileSelection={handleAdminSetFileSelection}
-                      onOpenEmailNudgeModal={() => setNudgeModalOpen(true)}
-                      onPreviewDoc={(doc, studentName) =>
-                        handlePreviewDoc(
-                          doc,
-                          `${translateDocumentField(doc.id, 'name', doc.name, lang)} — ${studentName}`
-                        )
-                      }
-                      onPreviewPayment={(bill, studentName) =>
-                        handlePreviewPaymentProof(
-                          bill,
-                          `${translateFinanceField(bill.id, 'title', bill.title, lang)} — ${studentName}`
-                        )
-                      }
-                    />
-                  )}
+                  {activeAdminTab === 'verification' &&
+                    canAccessAdminTab('verification', authSession) && (
+                      <AdminVerificationTab
+                        applicants={applicants}
+                        siteConfig={siteConfig}
+                        focusFilter={adminVerificationFocus}
+                        onChangeFocusFilter={setAdminVerificationFocus}
+                        onVerifyDoc={handleAdminVerifySingleDoc}
+                        onVerifyManyDocs={handleAdminVerifyManyDocs}
+                        onRejectDoc={handleAdminRejectDoc}
+                        onVerifyFinanceBill={handleAdminVerifyFinanceBill}
+                        onRejectFinanceBill={handleAdminRejectFinanceBill}
+                        onSetFileSelection={handleAdminSetFileSelection}
+                        onOpenEmailNudgeModal={
+                          canSendNudge ? () => setNudgeModalOpen(true) : undefined
+                        }
+                        onPreviewDoc={(doc, studentName) =>
+                          handlePreviewDoc(
+                            doc,
+                            `${translateDocumentField(doc.id, 'name', doc.name, lang)} — ${studentName}`
+                          )
+                        }
+                        onPreviewPayment={(bill, studentName) =>
+                          handlePreviewPaymentProof(
+                            bill,
+                            `${translateFinanceField(bill.id, 'title', bill.title, lang)} — ${studentName}`
+                          )
+                        }
+                      />
+                    )}
 
-                  {activeAdminTab === 'graduation' && (
-                    <AdminTestGraduationTab
-                      applicants={applicants}
-                      siteConfig={siteConfig}
-                      onSetOfflineCbt={handleAdminSetOfflineCbt}
-                      onSetGraduationStatus={handleAdminSetGraduationStatus}
-                      onEditApplicant={(app) => {
-                        setFocusedApplicantId(app.id);
-                        setActiveAdminTab('applicants');
-                      }}
-                    />
-                  )}
+                  {activeAdminTab === 'admins' &&
+                    canAccessAdminTab('admins', authSession) && (
+                      <AdminAccountsTab
+                        authToken={adminSession.token}
+                        currentAdminId={adminSession.adminId}
+                        onNotify={showToast}
+                      />
+                    )}
 
-                  {activeAdminTab === 'announcements' && (
-                    <AdminAnnouncementsTab
-                      announcements={siteConfig.announcements}
-                      institutionShortName={siteConfig.institutionShortName}
-                      onUpdateAnnouncements={handleAdminUpdateAnnouncements}
-                      onUploadPdf={handleUploadAnnouncementPdf}
-                    />
-                  )}
+                  {activeAdminTab === 'announcements' &&
+                    canAccessAdminTab('announcements', authSession) && (
+                      <AdminAnnouncementsTab
+                        announcements={siteConfig.announcements}
+                        institutionShortName={siteConfig.institutionShortName}
+                        onUpdateAnnouncements={handleAdminUpdateAnnouncements}
+                        onUploadPdf={handleUploadAnnouncementPdf}
+                      />
+                    )}
 
-                  {activeAdminTab === 'master' && (
-                    <AdminMasterConfigTab
-                      siteConfig={siteConfig}
-                      onUpdateSiteConfig={handleAdminUpdateSiteConfig}
-                      onSyncTemplatesToApplicants={
-                        handleAdminSyncTemplatesToApplicants
-                      }
-                    />
-                  )}
+                  {activeAdminTab === 'master' &&
+                    canAccessAdminTab('master', authSession) && (
+                      <AdminMasterConfigTab
+                        siteConfig={siteConfig}
+                        onUpdateSiteConfig={handleAdminUpdateSiteConfig}
+                        onSyncTemplatesToApplicants={
+                          handleAdminSyncTemplatesToApplicants
+                        }
+                      />
+                    )}
 
-                  {activeAdminTab === 'settings' && (
-                    <AdminSettingsTab
-                      siteConfig={siteConfig}
-                      authToken={authSession.token}
-                      onSaveSettings={handleAdminSaveSettings}
-                      onUploadLogo={handleUploadAdminLogo}
-                      onDeleteLogo={handleDeleteAdminLogo}
-                      onRequestReset={() => setResetModalOpen(true)}
-                      onNotify={showToast}
-                    />
-                  )}
+                  {activeAdminTab === 'settings' &&
+                    canAccessAdminTab('settings', authSession) && (
+                      <AdminSettingsTab
+                        siteConfig={siteConfig}
+                        authToken={adminSession.token}
+                        onSaveSettings={handleAdminSaveSettings}
+                        onUploadLogo={handleUploadAdminLogo}
+                        onDeleteLogo={handleDeleteAdminLogo}
+                        onUploadLoginBackground={handleUploadAdminLoginBackground}
+                        onDeleteLoginBackground={handleDeleteAdminLoginBackground}
+                        onRequestReset={
+                          canResetData ? () => setResetModalOpen(true) : undefined
+                        }
+                        onNotify={showToast}
+                      />
+                    )}
                 </Suspense>
               ) : (
                 loggedInStudent &&
@@ -1493,23 +1599,28 @@ export default function App() {
 
       <ConfirmResetModal
         isOpen={resetModalOpen}
+        applicantCount={applicants.length}
         onConfirm={handleConfirmReset}
         onCancel={() => setResetModalOpen(false)}
       />
 
-      {isAuthenticatedAdmin && authSession?.role === 'admin' && (
+      {adminSession && canSendNudge && (
         <Suspense fallback={null}>
           <AdminEmailNudgeModal
             isOpen={nudgeModalOpen}
             applicants={applicants}
             siteConfig={siteConfig}
             logs={notificationLogs}
-            authToken={authSession.token}
+            authToken={adminSession.token}
             onSendNudge={handleSendNudgeEmails}
-            onOpenSmtpSettings={() => {
-              setNudgeModalOpen(false);
-              setActiveAdminTab('settings');
-            }}
+            onOpenSmtpSettings={
+              canManageSettings
+                ? () => {
+                    setNudgeModalOpen(false);
+                    setActiveAdminTab('settings');
+                  }
+                : undefined
+            }
             onClose={() => setNudgeModalOpen(false)}
           />
         </Suspense>

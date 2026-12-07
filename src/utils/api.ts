@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type {
+  AdminAccountView,
+  AdminPermission,
   AdminSmtpSettingsView,
   AdminSmtpUpdatePayload,
   AnnouncementItem,
@@ -200,8 +202,11 @@ export const pmbApi = {
     requestJson<{
       token: string;
       role: 'admin';
+      adminId: string;
       adminName: string;
       adminEmail: string;
+      isSuperAdmin: boolean;
+      permissions: AdminPermission[];
       siteConfig: SiteConfig;
       applicants: ApplicantRecord[];
       notificationLogs?: NotificationLogItem[];
@@ -212,8 +217,11 @@ export const pmbApi = {
       | {
           token: string;
           role: 'admin';
+          adminId: string;
           adminName: string;
           adminEmail: string;
+          isSuperAdmin: boolean;
+          permissions: AdminPermission[];
           siteConfig: SiteConfig;
           applicants: ApplicantRecord[];
           notificationLogs?: NotificationLogItem[];
@@ -241,20 +249,6 @@ export const pmbApi = {
       notificationLogs?: NotificationLogItem[];
       activityLogs?: StudentActivityLogItem[];
     }>('/api/auth/register', { method: 'POST', body: payload }),
-
-  activateStudentAccount: (payload: {
-    registrationNumber: string;
-    email: string;
-    password: string;
-  }) =>
-    requestJson<{
-      token: string;
-      role: 'student';
-      applicant: ApplicantRecord;
-      siteConfig: SiteConfig;
-      notificationLogs?: NotificationLogItem[];
-      activityLogs?: StudentActivityLogItem[];
-    }>('/api/auth/student/activate', { method: 'POST', body: payload }),
 
   getStudentNotifications: (token: string) =>
     requestJson<{
@@ -489,6 +483,19 @@ export const pmbApi = {
       token,
     }),
 
+  uploadAdminLoginBackground: (token: string, file: File) =>
+    uploadRawFile<{ siteConfig: SiteConfig; fileId: string }>(
+      '/api/admin/login-background',
+      token,
+      file
+    ),
+
+  deleteAdminLoginBackground: (token: string) =>
+    requestJson<{ siteConfig: SiteConfig }>('/api/admin/login-background', {
+      method: 'DELETE',
+      token,
+    }),
+
   adminGetNotificationLogs: (token: string) =>
     requestJson<{ smtpConfigured: boolean; logs: NotificationLogItem[] }>(
       '/api/admin/notifications/logs',
@@ -560,9 +567,57 @@ export const pmbApi = {
       }
     ),
 
-  adminResetDemo: (token: string) =>
+  adminGetAccounts: (token: string) =>
+    requestJson<{ accounts: AdminAccountView[] }>('/api/admin/accounts', {
+      token,
+    }),
+
+  adminCreateAccount: (
+    token: string,
+    payload: {
+      name: string;
+      email: string;
+      password: string;
+      permissions: AdminPermission[];
+    }
+  ) =>
+    requestJson<{ account: AdminAccountView }>('/api/admin/accounts', {
+      method: 'POST',
+      token,
+      body: payload,
+    }),
+
+  adminUpdateAccount: (
+    token: string,
+    accountId: string,
+    payload: {
+      name: string;
+      email: string;
+      password?: string;
+      permissions: AdminPermission[];
+    }
+  ) =>
+    requestJson<{ account: AdminAccountView }>(
+      `/api/admin/accounts/${encodeURIComponent(accountId)}`,
+      {
+        method: 'PUT',
+        token,
+        body: payload,
+      }
+    ),
+
+  adminDeleteAccount: (token: string, accountId: string) =>
+    requestJson<{ deletedId: string }>(
+      `/api/admin/accounts/${encodeURIComponent(accountId)}`,
+      { method: 'DELETE', token }
+    ),
+
+  adminResetDemo: (
+    token: string,
+    payload: { password: string; confirmText: string }
+  ) =>
     requestJson<{ siteConfig: SiteConfig; applicants: ApplicantRecord[] }>(
       '/api/admin/reset-demo',
-      { method: 'POST', token }
+      { method: 'POST', token, body: payload }
     ),
 };

@@ -163,7 +163,7 @@ export function AdminAnnouncementsTab({
         <button
           type="button"
           onClick={openCreateForm}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>{t.adminAnnouncements.addBtn}</span>
@@ -211,7 +211,7 @@ export function AdminAnnouncementsTab({
                 value={dateInput}
                 onChange={(e) => setDateInput(e.target.value)}
                 placeholder={t.adminAnnouncements.datePlaceholder}
-                className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
               />
             </div>
 
@@ -226,7 +226,7 @@ export function AdminAnnouncementsTab({
                 id="ann-category"
                 value={categoryInput}
                 onChange={(e) => setCategoryInput(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+                className="w-full px-3.5 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
               >
                 {ANNOUNCEMENT_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -252,7 +252,7 @@ export function AdminAnnouncementsTab({
               placeholder={t.adminAnnouncements.titlePlaceholder(
                 institutionShortName
               )}
-              className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+              className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
             />
           </div>
 
@@ -269,7 +269,7 @@ export function AdminAnnouncementsTab({
               value={descInput}
               onChange={(e) => setDescInput(e.target.value)}
               placeholder={t.adminAnnouncements.descPlaceholder}
-              className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+              className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
             />
           </div>
 
@@ -330,7 +330,7 @@ export function AdminAnnouncementsTab({
               {pdfFileId && pdfFileName && (
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
                   <FileText
-                    className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0"
+                    className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0"
                     aria-hidden="true"
                   />
                   <span className="font-mono text-slate-800 dark:text-slate-200 truncate">
@@ -357,7 +357,7 @@ export function AdminAnnouncementsTab({
             <button
               type="submit"
               disabled={uploadingPdf}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white text-xs font-semibold"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
@@ -389,7 +389,7 @@ export function AdminAnnouncementsTab({
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-blue-700 dark:text-blue-400 tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-teal-700 dark:text-teal-400 tabular-nums">
                       <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
                       {localized.date}
                     </span>
@@ -400,13 +400,16 @@ export function AdminAnnouncementsTab({
                       </>
                     )}
                     {item.pdfFileId && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 font-semibold text-[11px]">
-                        <FileText className="w-3 h-3" aria-hidden="true" />
-                        <span>
-                          {t.adminAnnouncements.pdfAttachedTag}
-                          {item.pdfFileName ? `: ${item.pdfFileName}` : ''}
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 font-medium">
+                          <FileText className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                          <span>
+                            {t.adminAnnouncements.pdfAttachedTag}
+                            {item.pdfFileName ? `: ${item.pdfFileName}` : ''}
+                          </span>
                         </span>
-                      </span>
+                      </>
                     )}
                   </div>
                   <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">

@@ -15,10 +15,29 @@ export type AdminTabId =
   | 'home'
   | 'applicants'
   | 'verification'
-  | 'graduation'
   | 'announcements'
   | 'master'
+  | 'admins'
   | 'settings';
+
+export type AdminPermission =
+  | 'applicants'
+  | 'verification'
+  | 'announcements'
+  | 'master'
+  | 'settings'
+  | 'manage_admins'
+  | 'reset_data';
+
+export interface AdminAccountView {
+  id: string;
+  name: string;
+  email: string;
+  permissions: AdminPermission[];
+  isPrimary?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
 
 export type DocumentStatus = 'unuploaded' | 'pending' | 'verified';
 
@@ -212,6 +231,13 @@ export interface AnnouncementItem {
   pdfFileSize?: string;
 }
 
+export type LoginBackgroundPreset =
+  | 'clean'
+  | 'architectural_grid'
+  | 'campus_courtyard'
+  | 'campus_atrium'
+  | 'custom_image';
+
 export interface SiteConfig {
   institutionShortName: string;
   institutionFullName: string;
@@ -226,6 +252,8 @@ export interface SiteConfig {
   heroTagline: string;
   heroQuote: string;
   logoFileId?: string;
+  loginBackgroundPreset?: LoginBackgroundPreset;
+  loginBackgroundFileId?: string;
   loginFlowTitle?: string;
   loginFlowSteps?: string[];
   loginScheduleTitle?: string;
@@ -243,7 +271,15 @@ export interface SiteConfig {
 
 export type AuthSession =
   | { role: 'student'; applicantId: string; token: string }
-  | { role: 'admin'; adminName: string; adminEmail: string; token: string };
+  | {
+      role: 'admin';
+      adminId: string;
+      adminName: string;
+      adminEmail: string;
+      isSuperAdmin: boolean;
+      permissions: AdminPermission[];
+      token: string;
+    };
 
 export interface AuthBootstrapPayload {
   adminClaimRequired: boolean;

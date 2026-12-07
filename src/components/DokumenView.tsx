@@ -147,7 +147,11 @@ export function DokumenView({
           </div>
           <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
             <div
-              className="h-full bg-emerald-600 transition-all duration-300"
+              className={`h-full transition-all duration-300 ${
+                metrics.docPct === 100
+                  ? 'bg-emerald-600'
+                  : 'bg-teal-700 dark:bg-teal-500'
+              }`}
               style={{ width: `${metrics.docPct}%` }}
             />
           </div>
@@ -194,7 +198,7 @@ export function DokumenView({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.dokumen.searchPlaceholder}
-              className="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40"
+              className="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-100 dark:focus:border-teal-500 dark:focus:ring-teal-900/40"
             />
           </div>
         </div>
@@ -262,7 +266,7 @@ export function DokumenView({
                 }}
                 className={`p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
                   isDragging
-                    ? 'bg-blue-50/70 dark:bg-blue-950/30'
+                    ? 'bg-teal-50/70 dark:bg-teal-950/30'
                     : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/40'
                 }`}
               >
@@ -298,7 +302,7 @@ export function DokumenView({
 
                     {doc.fileName ? (
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                        <span className="font-mono text-blue-700 dark:text-blue-400 truncate max-w-[260px]">
+                        <span className="font-mono text-teal-700 dark:text-teal-400 truncate max-w-[260px]">
                           {doc.fileName}
                         </span>
                         <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
@@ -343,7 +347,7 @@ export function DokumenView({
                     onClick={() => handleTriggerUpload(doc.id)}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                       doc.status === 'unuploaded'
-                        ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                        ? 'bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white'
                         : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                     }`}
                   >

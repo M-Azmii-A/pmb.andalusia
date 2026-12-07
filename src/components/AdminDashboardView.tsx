@@ -33,7 +33,7 @@ import {
   AdminAddApplicantModal,
 } from './admin/AdminAddApplicantModal';
 import { AdminApplicantEditorModal } from './admin/AdminApplicantEditorModal';
-import { MotionCard, WordRevealHeading } from './motion/MotionPrimitives';
+import { MotionCard, MotionSection, WordRevealHeading } from './motion/MotionPrimitives';
 
 interface AdminDashboardViewProps {
   applicants: ApplicantRecord[];
@@ -198,14 +198,12 @@ export function AdminDashboardView({
   return (
     <div className="space-y-6">
       {/* KPI Strip */}
-      <section
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+      <MotionSection
+        index={0}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800"
         aria-label={t.adminApplicants.statsAria}
       >
-        <MotionCard
-          index={0}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1.5"
-        >
+        <div className="p-5 space-y-1.5">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.adminApplicants.kpiTotalTitle}
           </div>
@@ -215,12 +213,9 @@ export function AdminDashboardView({
           <div className="text-xs text-slate-500 dark:text-slate-400">
             {t.adminApplicants.kpiTotalSub}
           </div>
-        </MotionCard>
+        </div>
 
-        <MotionCard
-          index={1}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1.5"
-        >
+        <div className="p-5 space-y-1.5">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.adminApplicants.kpiReviewTitle}
           </div>
@@ -230,12 +225,9 @@ export function AdminDashboardView({
           <div className="text-xs text-slate-500 dark:text-slate-400">
             {t.adminApplicants.kpiReviewSub}
           </div>
-        </MotionCard>
+        </div>
 
-        <MotionCard
-          index={2}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1.5"
-        >
+        <div className="p-5 space-y-1.5">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.adminApplicants.kpiPassedTitle}
           </div>
@@ -245,12 +237,9 @@ export function AdminDashboardView({
           <div className="text-xs text-slate-500 dark:text-slate-400">
             {t.adminApplicants.kpiPassedSub(siteConfig.institutionShortName)}
           </div>
-        </MotionCard>
+        </div>
 
-        <MotionCard
-          index={3}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1.5"
-        >
+        <div className="p-5 space-y-1.5">
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.adminApplicants.kpiNotPassedTitle}
           </div>
@@ -260,8 +249,8 @@ export function AdminDashboardView({
           <div className="text-xs text-slate-500 dark:text-slate-400">
             {t.adminApplicants.kpiNotPassedSub}
           </div>
-        </MotionCard>
-      </section>
+        </div>
+      </MotionSection>
 
       {/* Filter & Export Bar */}
       <MotionCard
@@ -306,7 +295,7 @@ export function AdminDashboardView({
               type="button"
               onClick={handleDownloadFilteredPdf}
               disabled={filteredApplicants.length === 0}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold whitespace-nowrap transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white text-xs font-semibold whitespace-nowrap transition-colors"
             >
               <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t.adminApplicants.exportPdfBtn}</span>
@@ -326,7 +315,7 @@ export function AdminDashboardView({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.adminApplicants.searchPlaceholder}
-                className="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                className="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
               />
             </div>
 
@@ -334,7 +323,7 @@ export function AdminDashboardView({
               aria-label={t.adminApplicants.filterProdiAria}
               value={prodiFilter}
               onChange={(e) => setProdiFilter(e.target.value)}
-              className="px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-600"
+              className="px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
             >
               <option value="all">{t.adminApplicants.allProdiOption}</option>
               {siteConfig.prodiOptions.map((prodi) => (

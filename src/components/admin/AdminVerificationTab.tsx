@@ -173,7 +173,7 @@ export function AdminVerificationTab({
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
       >
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-medium text-blue-700 dark:text-blue-400">
+          <div className="flex items-center gap-2 text-xs font-medium text-teal-700 dark:text-teal-400">
             <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
             <span>{t.adminVerification.eyebrow}</span>
           </div>
@@ -307,7 +307,7 @@ export function AdminVerificationTab({
                   onClick={() => setSelectedDocSection('all')}
                   className={`px-3 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors ${
                     selectedDocSection === 'all'
-                      ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+                      ? 'border-teal-700 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -322,7 +322,7 @@ export function AdminVerificationTab({
                     onClick={() => setSelectedDocSection(section.id)}
                     className={`px-3 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap tabular-nums transition-colors ${
                       selectedDocSection === section.id
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+                        ? 'border-teal-700 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300'
                         : section.items.length > 0
                           ? 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:border-slate-300'
                           : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -342,7 +342,7 @@ export function AdminVerificationTab({
                   <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <FileText
-                        className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"
+                        className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0"
                         aria-hidden="true"
                       />
                       <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -427,7 +427,7 @@ export function AdminVerificationTab({
                               </span>
                             </div>
                             <div className="text-slate-700 dark:text-slate-300 flex flex-wrap items-center gap-1.5">
-                              <span className="font-mono text-blue-700 dark:text-blue-400">
+                              <span className="font-mono text-teal-700 dark:text-teal-400">
                                 {doc.fileName}
                               </span>
                               {doc.fileSize && (
@@ -537,7 +537,7 @@ export function AdminVerificationTab({
                               {translateDocumentField(doc.id, 'name', doc.name, lang)}
                             </div>
                             <div className="text-slate-700 dark:text-slate-300 flex flex-wrap items-center gap-1.5">
-                              <span className="font-mono text-blue-700 dark:text-blue-400">
+                              <span className="font-mono text-teal-700 dark:text-teal-400">
                                 {doc.fileName}
                               </span>
                               {doc.fileSize && (
@@ -667,7 +667,7 @@ export function AdminVerificationTab({
                     <button
                       type="button"
                       onClick={() => onVerifyFinanceBill(applicant.id, bill.id)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{t.adminVerification.markPaidBtn}</span>
@@ -772,7 +772,7 @@ export function AdminVerificationTab({
                           }))
                         }
                         placeholder={t.adminVerification.notePlaceholder}
-                        className="w-full max-w-xl px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                        className="w-full max-w-xl px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-teal-700 dark:focus:border-teal-500"
                       />
                     </div>
 

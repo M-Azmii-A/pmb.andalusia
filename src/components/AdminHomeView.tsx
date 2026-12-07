@@ -13,11 +13,18 @@ import {
   GraduationCap,
   ShieldCheck,
   Mail,
+  UserCog,
 } from 'lucide-react';
-import { AdminTabId, ApplicantRecord, SiteConfig } from '../types/pmb';
+import {
+  AdminPermission,
+  AdminTabId,
+  ApplicantRecord,
+  SiteConfig,
+} from '../types/pmb';
 import {
   computeMetrics,
   getGraduationLabel,
+  hasAdminPermission,
   parseIndonesianDate,
 } from '../utils/metrics';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -37,6 +44,8 @@ import {
 interface AdminHomeViewProps {
   applicants: ApplicantRecord[];
   siteConfig: SiteConfig;
+  permissions?: AdminPermission[];
+  isSuperAdmin?: boolean;
   onNavigateAdmin: (
     tab: AdminTabId,
     options?: { verificationFocus?: 'all' | 'docs' | 'payments'; applicantId?: string }
@@ -47,10 +56,15 @@ interface AdminHomeViewProps {
 export function AdminHomeView({
   applicants,
   siteConfig,
+  permissions,
+  isSuperAdmin,
   onNavigateAdmin,
   onOpenEmailNudgeModal,
 }: AdminHomeViewProps) {
   const { lang, t } = useLanguage();
+  const canApplicants = hasAdminPermission(permissions, isSuperAdmin, 'applicants');
+  const canVerification = hasAdminPermission(permissions, isSuperAdmin, 'verification');
+  const canSettings = hasAdminPermission(permissions, isSuperAdmin, 'settings');
 
   const totalCount = applicants.length;
   const pendingDocsCount = applicants.reduce(
@@ -83,10 +97,15 @@ export function AdminHomeView({
       (a.fileSelectionStatus ?? 'dalam_proses') === 'dalam_proses'
     );
   }).length;
-  const waitingGraduationDecisionCount = applicants.filter(
-    (a) =>
-      a.fileSelectionStatus === 'lulus_berkas' &&
-      a.graduationStatus === 'dalam_proses'
+
+  const filePassedCount = applicants.filter(
+    (a) => a.fileSelectionStatus === 'lulus_berkas'
+  ).length;
+  const cbtPassedCount = applicants.filter(
+    (a) => a.offlineCbtStatus === 'lulus_tes'
+  ).length;
+  const acceptedCount = applicants.filter(
+    (a) => a.graduationStatus === 'lulus'
   ).length;
 
   const deadlineObj = parseIndonesianDate(siteConfig.deadlineDate);
@@ -95,33 +114,25 @@ export function AdminHomeView({
 
   const latestApplicants = applicants.slice(0, 5);
 
-  const quickMenuCards: {
+  const rawQuickMenuCards: {
     id: string;
     label: string;
     icon: typeof Users;
-    cardClass: string;
-    iconBgClass: string;
-    arrowClass: string;
+    permission?: AdminPermission;
     onClick: () => void;
   }[] = [
     {
       id: 'menu-applicants',
       label: t.adminHome.quickMenus.applicants,
       icon: Users,
-      cardClass:
-        'bg-sky-50/70 dark:bg-sky-950/30 border-sky-200/80 dark:border-sky-900/60 hover:border-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-sky-950 dark:text-sky-100',
-      iconBgClass: 'bg-blue-600 text-white',
-      arrowClass: 'text-blue-600 dark:text-blue-400',
+      permission: 'applicants',
       onClick: () => onNavigateAdmin('applicants'),
     },
     {
       id: 'menu-docs',
       label: t.adminHome.quickMenus.docs,
       icon: FileCheck2,
-      cardClass:
-        'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-900/60 hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-950 dark:text-emerald-100',
-      iconBgClass: 'bg-emerald-600 text-white',
-      arrowClass: 'text-emerald-600 dark:text-emerald-400',
+      permission: 'verification',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'docs' }),
     },
@@ -129,22 +140,16 @@ export function AdminHomeView({
       id: 'menu-payments',
       label: t.adminHome.quickMenus.payments,
       icon: CreditCard,
-      cardClass:
-        'bg-violet-50/70 dark:bg-violet-950/30 border-violet-200/80 dark:border-violet-900/60 hover:border-violet-300 hover:bg-violet-50 dark:hover:bg-violet-950/50 text-violet-950 dark:text-violet-100',
-      iconBgClass: 'bg-violet-600 text-white',
-      arrowClass: 'text-violet-600 dark:text-violet-400',
+      permission: 'verification',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'payments' }),
     },
     {
-      id: 'menu-graduation',
-      label: t.adminHome.quickMenus.graduation,
-      icon: GraduationCap,
-      cardClass:
-        'bg-teal-50/70 dark:bg-teal-950/30 border-teal-200/80 dark:border-teal-900/60 hover:border-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-teal-950 dark:text-teal-100',
-      iconBgClass: 'bg-teal-600 text-white',
-      arrowClass: 'text-teal-600 dark:text-teal-400',
-      onClick: () => onNavigateAdmin('graduation'),
+      id: 'menu-admins',
+      label: t.adminHome.quickMenus.admins,
+      icon: UserCog,
+      permission: 'manage_admins',
+      onClick: () => onNavigateAdmin('admins'),
     },
     ...(onOpenEmailNudgeModal
       ? [
@@ -152,10 +157,6 @@ export function AdminHomeView({
             id: 'menu-nudge',
             label: t.adminHome.quickMenus.nudgeEmail,
             icon: Mail,
-            cardClass:
-              'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/60 hover:border-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-950 dark:text-rose-100',
-            iconBgClass: 'bg-rose-600 text-white',
-            arrowClass: 'text-rose-600 dark:text-rose-400',
             onClick: onOpenEmailNudgeModal,
           },
         ]
@@ -164,32 +165,31 @@ export function AdminHomeView({
       id: 'menu-announcements',
       label: t.adminHome.quickMenus.announcements,
       icon: Megaphone,
-      cardClass:
-        'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-900/60 hover:border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50 text-amber-950 dark:text-amber-100',
-      iconBgClass: 'bg-amber-500 text-white',
-      arrowClass: 'text-amber-600 dark:text-amber-400',
+      permission: 'announcements',
       onClick: () => onNavigateAdmin('announcements'),
     },
     {
       id: 'menu-master',
       label: t.adminHome.quickMenus.master,
       icon: Settings,
-      cardClass:
-        'bg-cyan-50/70 dark:bg-cyan-950/30 border-cyan-200/80 dark:border-cyan-900/60 hover:border-cyan-300 hover:bg-cyan-50 dark:hover:bg-cyan-950/50 text-cyan-950 dark:text-cyan-100',
-      iconBgClass: 'bg-sky-600 text-white',
-      arrowClass: 'text-sky-600 dark:text-sky-400',
+      permission: 'master',
       onClick: () => onNavigateAdmin('master'),
     },
   ];
 
-  const actionItems: {
+  const quickMenuCards = rawQuickMenuCards.filter((card) =>
+    card.permission
+      ? hasAdminPermission(permissions, isSuperAdmin, card.permission)
+      : true
+  );
+
+  const rawActionItems: {
     id: string;
     title: string;
     subtitle: string;
     count: number;
     icon: typeof FileCheck2;
-    iconClass: string;
-    pillClass: string;
+    permission: AdminPermission;
     onClick: () => void;
   }[] = [
     {
@@ -198,8 +198,7 @@ export function AdminHomeView({
       subtitle: t.adminHome.actions.docsSub,
       count: pendingDocsCount,
       icon: FileCheck2,
-      iconClass: 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400',
-      pillClass: 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300',
+      permission: 'verification',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'docs' }),
     },
@@ -209,8 +208,7 @@ export function AdminHomeView({
       subtitle: t.adminHome.actions.billsSub,
       count: pendingBillsCount,
       icon: CreditCard,
-      iconClass: 'bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400',
-      pillClass: 'bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300',
+      permission: 'verification',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'payments' }),
     },
@@ -220,8 +218,7 @@ export function AdminHomeView({
       subtitle: t.adminHome.actions.fileSelSub,
       count: waitingFileSelectionCount,
       icon: ShieldCheck,
-      iconClass: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400',
-      pillClass: 'bg-teal-100 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300',
+      permission: 'verification',
       onClick: () =>
         onNavigateAdmin('verification', { verificationFocus: 'docs' }),
     },
@@ -231,21 +228,14 @@ export function AdminHomeView({
       subtitle: t.adminHome.actions.prodiSub,
       count: missingProdiCount,
       icon: GraduationCap,
-      iconClass: 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400',
-      pillClass: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300',
+      permission: 'applicants',
       onClick: () => onNavigateAdmin('applicants'),
     },
-    {
-      id: 'act-grad',
-      title: t.adminHome.actions.gradTitle,
-      subtitle: t.adminHome.actions.gradSub,
-      count: waitingGraduationDecisionCount,
-      icon: ShieldCheck,
-      iconClass: 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400',
-      pillClass: 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300',
-      onClick: () => onNavigateAdmin('graduation'),
-    },
   ];
+
+  const actionItems = rawActionItems.filter((item) =>
+    hasAdminPermission(permissions, isSuperAdmin, item.permission)
+  );
 
   const getApplicantStatusBadge = (app: ApplicantRecord) => {
     const m = computeMetrics(app);
@@ -282,14 +272,14 @@ export function AdminHomeView({
 
   return (
     <div className="space-y-6">
-      {/* Row 1: Campus Hero Banner */}
+      {/* Row 1: Institutional Overview & Enrollment Funnel */}
       <MotionSection
         index={0}
-        className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-gradient-to-r from-white via-sky-50/70 to-teal-50/90 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/40 shadow-xs"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
       >
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 px-6 py-6 sm:px-8 sm:py-7">
-          <div className="max-w-xl space-y-2.5">
-            <div className="text-[11px] font-bold tracking-[0.14em] text-slate-500 dark:text-slate-400 uppercase">
+        <div className="px-6 py-6 sm:px-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="max-w-2xl space-y-1.5">
+            <div className="text-xs font-medium text-teal-700 dark:text-teal-400">
               {t.adminHome.bannerEyebrow}
             </div>
             <WordRevealHeading
@@ -300,247 +290,148 @@ export function AdminHomeView({
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {translateSiteConfigText('heroTagline', siteConfig.heroTagline, lang)}
             </p>
-            <div className="pt-1">
-              <div className="w-10 h-1 rounded-full bg-teal-600" />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 space-y-0.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <CalendarDays className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                <span>{t.adminHome.kpiPeriodTitle}</span>
+                <span
+                  className={`font-semibold ${
+                    isRegistrationOpen
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-red-700 dark:text-red-400'
+                  }`}
+                >
+                  · {isRegistrationOpen ? t.adminHome.kpiPeriodOpen : t.adminHome.kpiPeriodClosed}
+                </span>
+              </div>
+              <div className="text-xs font-semibold text-slate-900 dark:text-white tabular-nums">
+                {t.adminHome.kpiPeriodDeadlinePrefix} {siteConfig.deadlineDate}
+              </div>
             </div>
-            <p className="text-xs italic text-slate-500 dark:text-slate-400 pt-0.5">
-              &ldquo;{translateSiteConfigText('heroQuote', siteConfig.heroQuote, lang)}&rdquo;
+
+            {canSettings && (
+              <button
+                type="button"
+                onClick={() => onNavigateAdmin('settings')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-teal-700 dark:text-teal-400 transition-colors"
+              >
+                <span>{t.adminHome.viewDetailBtn}</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Hairline Enrollment Funnel Strip */}
+        <div
+          className="border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 bg-slate-50/50 dark:bg-slate-800/30"
+          aria-label={t.adminHome.statsAria}
+        >
+          <div className="px-6 py-4 space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>{t.adminHome.kpiTotalTitle}</span>
+              <Users className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+            </div>
+            <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+              {totalCount}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              {t.adminHome.kpiTotalSub}
+            </div>
+          </div>
+
+          <div className="px-6 py-4 space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>{t.adminHome.kpiPendingTitle}</span>
+              <Clock3 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            </div>
+            <div className="font-display text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
+              {totalPendingReview}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              {t.adminHome.kpiPendingSub(pendingDocsCount, pendingBillsCount)}
+            </div>
+          </div>
+
+          <div className="px-6 py-4 space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>{t.adminHome.kpiIncompleteTitle}</span>
+              <AlertCircle className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+            </div>
+            <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+              {incompleteCount}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              {t.adminHome.kpiIncompleteSub} · CBT {cbtPassedCount}/{filePassedCount}
+            </div>
+          </div>
+
+          <div className="px-6 py-4 space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>{t.adminHome.kpiVerifiedTitle}</span>
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            </div>
+            <div className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+              {verifiedOrLulusCount}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              {t.adminHome.kpiVerifiedSub} · {acceptedCount} {t.adminHome.badges.passed}
+            </div>
+          </div>
+        </div>
+      </MotionSection>
+
+      {/* Row 2: Quiet Operational Shortcuts */}
+      {quickMenuCards.length > 0 && (
+        <MotionSection
+          index={1}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
+        >
+          <div>
+            <WordRevealHeading
+              as="h3"
+              text={t.adminHome.quickMenuTitle}
+              className="font-display text-sm font-bold text-slate-900 dark:text-white"
+            />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {t.adminHome.quickMenuSub(siteConfig.institutionShortName)}
             </p>
           </div>
 
-          {/* Clean Architectural Health Campus Illustration */}
-          <div
-            className="hidden md:flex items-center justify-end shrink-0 select-none"
-            aria-hidden="true"
-          >
-            <svg
-              viewBox="0 0 360 140"
-              className="w-[300px] lg:w-[340px] h-auto drop-shadow-xs"
-              fill="none"
-            >
-              {/* Soft sky backdrop */}
-              <rect
-                x="12"
-                y="12"
-                width="336"
-                height="116"
-                rx="14"
-                fill="url(#campusSky)"
-                stroke="#cbd5e1"
-                strokeWidth="1"
-              />
-              {/* Main building wing */}
-              <rect x="44" y="42" width="176" height="72" rx="4" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" />
-              <rect x="38" y="36" width="188" height="8" rx="2" fill="#0f766e" />
-              {/* Center tower */}
-              <rect x="220" y="26" width="96" height="88" rx="4" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.2" />
-              <rect x="214" y="20" width="108" height="8" rx="2" fill="#1d4ed8" />
-              {/* Windows */}
-              {[58, 86, 114, 142, 170, 198].map((x) => (
-                <g key={x}>
-                  <rect x={x} y="54" width="16" height="18" rx="2" fill="#bae6fd" />
-                  <rect x={x} y="82" width="16" height="18" rx="2" fill="#cbd5e1" />
-                </g>
-              ))}
-              {/* Medical cross crest on right monument */}
-              <rect x="242" y="46" width="52" height="52" rx="8" fill="#ecfeff" stroke="#0d9488" strokeWidth="1.2" />
-              <rect x="263" y="56" width="10" height="32" rx="2" fill="#0d9488" />
-              <rect x="252" y="67" width="32" height="10" rx="2" fill="#0d9488" />
-              {/* Ground & Campus Greenery */}
-              <rect x="12" y="112" width="336" height="16" rx="0" fill="#dcfce7" />
-              <circle cx="32" cy="108" r="10" fill="#34d399" opacity="0.85" />
-              <circle cx="328" cy="106" r="12" fill="#10b981" opacity="0.8" />
-              <defs>
-                <linearGradient id="campusSky" x1="12" y1="12" x2="348" y2="128" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#e0f2fe" />
-                  <stop offset="1" stopColor="#ccfbf1" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-        </div>
-      </MotionSection>
-
-      {/* Row 2: 5 KPI Cards */}
-      <section
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
-        aria-label={t.adminHome.statsAria}
-      >
-        <MotionCard
-          index={0}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3"
-        >
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <Users className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {t.adminHome.kpiTotalTitle}
-              </div>
-              <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
-                {totalCount}
-              </div>
-            </div>
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-            {t.adminHome.kpiTotalSub}
-          </div>
-        </MotionCard>
-
-        <MotionCard
-          index={1}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3"
-        >
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <Clock3 className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {t.adminHome.kpiPendingTitle}
-              </div>
-              <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
-                {totalPendingReview}
-              </div>
-            </div>
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-            {t.adminHome.kpiPendingSub(pendingDocsCount, pendingBillsCount)}
-          </div>
-        </MotionCard>
-
-        <MotionCard
-          index={2}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3"
-        >
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-              <AlertCircle className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {t.adminHome.kpiIncompleteTitle}
-              </div>
-              <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
-                {incompleteCount}
-              </div>
-            </div>
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-            {t.adminHome.kpiIncompleteSub}
-          </div>
-        </MotionCard>
-
-        <MotionCard
-          index={3}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3"
-        >
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {t.adminHome.kpiVerifiedTitle}
-              </div>
-              <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
-                {verifiedOrLulusCount}
-              </div>
-            </div>
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-            {t.adminHome.kpiVerifiedSub}
-          </div>
-        </MotionCard>
-
-        <MotionCard
-          index={4}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-2.5"
-        >
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
-              <CalendarDays className="w-4 h-4" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {t.adminHome.kpiPeriodTitle}
-              </div>
-              <span
-                className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wide ${
-                  isRegistrationOpen
-                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                    : 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300'
-                }`}
-              >
-                {isRegistrationOpen
-                  ? t.adminHome.kpiPeriodOpen
-                  : t.adminHome.kpiPeriodClosed}
-              </span>
-            </div>
-          </div>
-          <div className="space-y-1">
-            <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-              {t.adminHome.kpiPeriodDeadlinePrefix} {siteConfig.deadlineDate}
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigateAdmin('settings')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
-            >
-              <span>{t.adminHome.viewDetailBtn}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </MotionCard>
-      </section>
-
-      {/* Row 3: Quick Menu */}
-      <MotionSection
-        index={1}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
-      >
-        <div>
-          <WordRevealHeading
-            as="h3"
-            text={t.adminHome.quickMenuTitle}
-            className="font-display text-sm font-bold text-slate-900 dark:text-white"
-          />
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {t.adminHome.quickMenuSub(siteConfig.institutionShortName)}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
-          {quickMenuCards.map((card, idx) => {
-            const Icon = card.icon;
-            return (
-              <MotionButtonCard
-                key={card.id}
-                index={idx}
-                type="button"
-                onClick={card.onClick}
-                className={`group flex items-center justify-between gap-2.5 px-3.5 py-3 rounded-xl border text-left transition-colors ${card.cardClass}`}
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${card.iconBgClass}`}
-                  >
-                    <Icon className="w-4 h-4" aria-hidden="true" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5">
+            {quickMenuCards.map((card, idx) => {
+              const Icon = card.icon;
+              return (
+                <MotionButtonCard
+                  key={card.id}
+                  index={idx}
+                  type="button"
+                  onClick={card.onClick}
+                  className="group flex items-center justify-between gap-2.5 px-3.5 py-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-teal-600/60 dark:hover:border-teal-500/60 hover:bg-slate-50/70 dark:hover:bg-slate-800/50 text-left transition-colors"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-teal-700 dark:group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                      <Icon className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                      {card.label}
+                    </span>
                   </span>
-                  <span className="text-xs font-bold leading-snug">{card.label}</span>
-                </span>
-                <ArrowRight
-                  className={`w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 ${card.arrowClass}`}
-                  aria-hidden="true"
-                />
-              </MotionButtonCard>
-            );
-          })}
-        </div>
-      </MotionSection>
+                  <ArrowRight
+                    className="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </MotionButtonCard>
+              );
+            })}
+          </div>
+        </MotionSection>
+      )}
 
-      {/* Row 4: Latest Applicants + Action Items */}
+      {/* Row 3: Latest Applicants + Action Items */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Left: Latest Applicants */}
         <MotionSection
@@ -558,14 +449,16 @@ export function AdminHomeView({
                 {t.adminHome.latestSub}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigateAdmin('applicants')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 whitespace-nowrap"
-            >
-              <span>{t.adminHome.viewAllBtn}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+            {canApplicants && (
+              <button
+                type="button"
+                onClick={() => onNavigateAdmin('applicants')}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 whitespace-nowrap"
+              >
+                <span>{t.adminHome.viewAllBtn}</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           <div className="overflow-x-auto">
@@ -610,7 +503,7 @@ export function AdminHomeView({
                           kind={status.kind}
                           label={
                             app.graduationStatus !== 'dalam_proses'
-                              ? getGraduationLabel(app.graduationStatus, lang).toUpperCase()
+                              ? getGraduationLabel(app.graduationStatus, lang)
                               : status.label
                           }
                         />
@@ -619,17 +512,21 @@ export function AdminHomeView({
                         {app.registeredAt}
                       </td>
                       <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onNavigateAdmin('applicants', { applicantId: app.id })
-                          }
-                          className="inline-flex items-center justify-center w-8 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
-                          aria-label={t.adminHome.table.manageAria(app.student.fullName)}
-                          title={t.adminHome.table.manageTitle}
-                        >
-                          <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        {canApplicants ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onNavigateAdmin('applicants', { applicantId: app.id })
+                            }
+                            className="inline-flex items-center justify-center w-8 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                            aria-label={t.adminHome.table.manageAria(app.student.fullName)}
+                            title={t.adminHome.table.manageTitle}
+                          >
+                            <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">—</span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -639,68 +536,76 @@ export function AdminHomeView({
           </div>
         </MotionSection>
 
-        {/* Right: Action Items */}
-        <MotionSection
-          index={3}
-          className="xl:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
-        >
-          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-            <div>
-              <WordRevealHeading
-                as="h3"
-                text={t.adminHome.actionItemsTitle}
-                className="font-display text-base font-bold text-slate-900 dark:text-white"
-              />
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {t.adminHome.actionItemsSub}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigateAdmin('verification')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 whitespace-nowrap"
-            >
-              <span>{t.adminHome.viewAllBtn}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="p-3 space-y-2">
-            {actionItems.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <MotionButtonCard
-                  key={item.id}
-                  index={idx}
+        {/* Right: Hairline Action Queue */}
+        {actionItems.length > 0 && (
+          <MotionSection
+            index={3}
+            className="xl:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <WordRevealHeading
+                  as="h3"
+                  text={t.adminHome.actionItemsTitle}
+                  className="font-display text-base font-bold text-slate-900 dark:text-white"
+                />
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {t.adminHome.actionItemsSub}
+                </p>
+              </div>
+              {canVerification && (
+                <button
                   type="button"
-                  onClick={item.onClick}
-                  className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 text-left transition-colors"
+                  onClick={() => onNavigateAdmin('verification')}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 whitespace-nowrap"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${item.iconClass}`}
-                    >
-                      <Icon className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                        {item.title}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                        {item.subtitle}
-                      </div>
-                    </div>
-                  </div>
-                  <span
-                    className={`min-w-[26px] h-6 px-2 rounded-full text-[11px] font-bold tabular-nums inline-flex items-center justify-center shrink-0 ${item.pillClass}`}
+                  <span>{t.adminHome.viewAllBtn}</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              {actionItems.map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <MotionButtonCard
+                    key={item.id}
+                    index={idx}
+                    hoverLift={false}
+                    type="button"
+                    onClick={item.onClick}
+                    className="w-full flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 text-left transition-colors"
                   >
-                    {item.count}
-                  </span>
-                </MotionButtonCard>
-              );
-            })}
-          </div>
-        </MotionSection>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Icon
+                        className="w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                          {item.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {item.subtitle}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`font-mono text-sm font-semibold tabular-nums shrink-0 ${
+                        item.count > 0
+                          ? 'text-teal-700 dark:text-teal-400'
+                          : 'text-slate-400 dark:text-slate-500'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  </MotionButtonCard>
+                );
+              })}
+            </div>
+          </MotionSection>
+        )}
       </div>
     </div>
   );

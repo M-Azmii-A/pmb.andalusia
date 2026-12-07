@@ -30,7 +30,6 @@ import {
 } from '../i18n/domainLabels';
 import {
   MotionButtonCard,
-  MotionCard,
   MotionSection,
   WordRevealHeading,
 } from './motion/MotionPrimitives';
@@ -88,7 +87,7 @@ export function PengumumanView({
                   ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400'
                   : headlineFailed
                     ? 'bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
-                    : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400'
+                    : 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-400'
               }`}
             >
               {headlineSuccess ? (
@@ -145,11 +144,8 @@ export function PengumumanView({
         </div>
 
         {/* Two-stage screening summary */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <MotionCard
-            index={0}
-            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-4 space-y-2 text-xs"
-          >
+        <div className="border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50/70 dark:bg-slate-800/40 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 text-xs">
+          <div className="p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-slate-900 dark:text-white">
                 {t.pengumuman.stage1Title}
@@ -179,12 +175,9 @@ export function PengumumanView({
                 {t.pengumuman.stage1UpdatedAt(fileSelectionUpdatedAt)}
               </div>
             )}
-          </MotionCard>
+          </div>
 
-          <MotionCard
-            index={1}
-            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-4 space-y-2 text-xs"
-          >
+          <div className="p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-slate-900 dark:text-white">
                 {t.pengumuman.stage2Title}
@@ -224,7 +217,7 @@ export function PengumumanView({
                 </div>
               </div>
             </div>
-          </MotionCard>
+          </div>
         </div>
 
         {adminNote && (
@@ -242,7 +235,7 @@ export function PengumumanView({
               <button
                 type="button"
                 onClick={() => onNavigate('keuangan')}
-                className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors"
+                className="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold transition-colors"
               >
                 {t.pengumuman.ctaReRegistration}
               </button>
@@ -342,10 +335,13 @@ export function PengumumanView({
                         </>
                       )}
                       {item.pdfFileId && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-semibold">
-                          <FileText className="w-3 h-3" aria-hidden="true" />
-                          <span>{item.pdfFileName || 'PDF'}</span>
-                        </span>
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 font-medium">
+                            <FileText className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                            <span>{item.pdfFileName || 'PDF'}</span>
+                          </span>
+                        </>
                       )}
                     </div>
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 group-hover:text-teal-800 dark:group-hover:text-teal-300 shrink-0">

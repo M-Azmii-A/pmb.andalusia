@@ -13,14 +13,18 @@ import {
   createBaseFinances,
 } from './src/data/defaultPmbState.ts';
 import {
+  ALL_ADMIN_PERMISSIONS,
   computeMetrics,
   formatFileSize,
   formatRupiah,
   formatTimestampNow,
+  hasAdminPermission,
   isValidIndonesianPhone,
   normalizeIndonesianPhone,
 } from './src/utils/metrics.ts';
 import type {
+  AdminAccountView,
+  AdminPermission,
   AdminSmtpSettingsView,
   AnnouncementItem,
   ApplicantRecord,
@@ -69,6 +73,16 @@ interface StoredAdminCredential {
   passwordHash: string;
 }
 
+interface StoredAdminAccount {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  permissions: AdminPermission[];
+  createdAt: string;
+  updatedAt?: string;
+}
+
 interface StoredApplicant extends ApplicantRecord {
   passwordHash: string | null;
 }
@@ -76,7 +90,7 @@ interface StoredApplicant extends ApplicantRecord {
 interface StoredFileMeta {
   fileId: string;
   ownerApplicantId: string;
-  assetKind?: 'applicant_file' | 'logo' | 'announcement_pdf';
+  assetKind?: 'applicant_file' | 'logo' | 'announcement_pdf' | 'login_bg';
   fileName: string;
   storedName: string;
   mimeType: string;
@@ -100,6 +114,7 @@ interface PmbStore {
   seedVersion?: number;
   lastRegSeq: number;
   adminCredential: StoredAdminCredential | null;
+  adminAccounts?: StoredAdminAccount[];
   siteConfig: SiteConfig;
   applicants: StoredApplicant[];
   files: Record<string, StoredFileMeta>;
@@ -111,12 +126,24 @@ interface PmbStore {
 interface AuthTokenPayload {
   sub: string;
   role: 'student' | 'admin';
+  adminId?: string;
   name: string;
   email: string;
   exp: number;
 }
 
-type AuthenticatedRequest = Request & { auth?: AuthTokenPayload };
+interface ActiveAdminActor {
+  id: string;
+  name: string;
+  email: string;
+  isSuperAdmin: boolean;
+  permissions: AdminPermission[];
+}
+
+type AuthenticatedRequest = Request & {
+  auth?: AuthTokenPayload;
+  adminActor?: ActiveAdminActor;
+};
 
 function ensureStorageDirs() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -198,6 +225,7 @@ function createInitialStore(): PmbStore {
     seedVersion: CURRENT_SEED_VERSION,
     lastRegSeq: 215,
     adminCredential: null,
+    adminAccounts: [],
     siteConfig: structuredClone(DEFAULT_SITE_CONFIG),
     applicants: DEFAULT_APPLICANTS_SEED.map((item) => ({
       ...structuredClone(item),
@@ -254,7 +282,9 @@ function loadStore(): PmbStore {
       const keptApplicantIds = new Set(customApplicants.map((a) => a.id));
       for (const [fileId, meta] of Object.entries(existingFiles)) {
         const isPublicSystemAsset =
-          meta.assetKind === 'logo' || meta.assetKind === 'announcement_pdf';
+          meta.assetKind === 'logo' ||
+          meta.assetKind === 'announcement_pdf' ||
+          meta.assetKind === 'login_bg';
         if (!isPublicSystemAsset && !keptApplicantIds.has(meta.ownerApplicantId)) {
           delete existingFiles[fileId];
         }
@@ -319,10 +349,6 @@ function loadStore(): PmbStore {
           })
         : defaults.applicants;
       mergedApplicants = existingApps;
-      if (nextLastSeq < 215) {
-        nextLastSeq = 215;
-        needsPersist = true;
-      }
     }
 
     const { examQuestions: _legacyExamQuestions, ...cleanParsedSiteConfig } =
@@ -334,6 +360,9 @@ function loadStore(): PmbStore {
       seedVersion: CURRENT_SEED_VERSION,
       lastRegSeq: nextLastSeq,
       adminCredential: parsed.adminCredential ?? null,
+      adminAccounts: Array.isArray(parsed.adminAccounts)
+        ? parsed.adminAccounts
+        : [],
       siteConfig: {
         ...defaults.siteConfig,
         ...cleanParsedSiteConfig,
@@ -645,6 +674,101 @@ function removeStoredFile(fileId?: string) {
   delete store.files[fileId];
 }
 
+const VALID_ADMIN_PERMISSIONS = new Set<AdminPermission>(ALL_ADMIN_PERMISSIONS);
+
+function sanitizeAdminPermissions(input: unknown): AdminPermission[] {
+  if (!Array.isArray(input)) return [];
+  const unique = new Set<AdminPermission>();
+  for (const item of input) {
+    if (typeof item === 'string' && VALID_ADMIN_PERMISSIONS.has(item as AdminPermission)) {
+      unique.add(item as AdminPermission);
+    }
+  }
+  return Array.from(unique);
+}
+
+function sanitizeAdminAccount(account: StoredAdminAccount): AdminAccountView {
+  return {
+    id: account.id,
+    name: account.name,
+    email: account.email,
+    permissions: sanitizeAdminPermissions(account.permissions),
+    isPrimary: false,
+    createdAt: account.createdAt,
+    updatedAt: account.updatedAt,
+  };
+}
+
+function resolveActiveAdmin(auth: AuthTokenPayload): ActiveAdminActor | null {
+  if (auth.role !== 'admin') return null;
+  const emailLower = (auth.email || '').trim().toLowerCase();
+
+  if (
+    ENV_ADMIN_PASSWORD.length > 0 &&
+    (auth.adminId === 'env-admin' ||
+      (!auth.adminId && emailLower === ENV_ADMIN_EMAIL))
+  ) {
+    return {
+      id: 'env-admin',
+      name: `Admin ${store.siteConfig.institutionShortName}`,
+      email: ENV_ADMIN_EMAIL,
+      isSuperAdmin: true,
+      permissions: [...ALL_ADMIN_PERMISSIONS],
+    };
+  }
+
+  if (
+    store.adminCredential &&
+    (auth.adminId === 'primary-admin' ||
+      (!auth.adminId &&
+        emailLower === store.adminCredential.email.toLowerCase()))
+  ) {
+    return {
+      id: 'primary-admin',
+      name: store.adminCredential.name,
+      email: store.adminCredential.email,
+      isSuperAdmin: true,
+      permissions: [...ALL_ADMIN_PERMISSIONS],
+    };
+  }
+
+  const subAdmin = (store.adminAccounts ?? []).find(
+    (acct) =>
+      (auth.adminId && acct.id === auth.adminId) ||
+      acct.email.toLowerCase() === emailLower
+  );
+  if (!subAdmin) return null;
+
+  return {
+    id: subAdmin.id,
+    name: subAdmin.name,
+    email: subAdmin.email,
+    isSuperAdmin: false,
+    permissions: sanitizeAdminPermissions(subAdmin.permissions),
+  };
+}
+
+function verifyAdminActorPassword(
+  actor: ActiveAdminActor,
+  password: string
+): boolean {
+  if (!password) return false;
+  if (actor.id === 'env-admin') {
+    return (
+      ENV_ADMIN_PASSWORD.length > 0 &&
+      verifyTimingSafeString(password, ENV_ADMIN_PASSWORD)
+    );
+  }
+  if (actor.id === 'primary-admin') {
+    return Boolean(
+      store.adminCredential &&
+        verifyPasswordHash(password, store.adminCredential.passwordHash)
+    );
+  }
+  const acct = (store.adminAccounts ?? []).find((a) => a.id === actor.id);
+  return Boolean(acct && verifyPasswordHash(password, acct.passwordHash));
+}
+
 function requireAuth(requiredRole?: 'admin' | 'student') {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     const authHeader = req.headers.authorization || '';
@@ -664,8 +788,38 @@ function requireAuth(requiredRole?: 'admin' | 'student') {
       res.status(403).json({ error: 'Anda tidak memiliki izin mengakses fitur ini.' });
       return;
     }
+    if (payload.role === 'admin') {
+      const actor = resolveActiveAdmin(payload);
+      if (!actor) {
+        res.status(401).json({
+          error: 'Akun admin tidak ditemukan atau akses telah dicabut.',
+        });
+        return;
+      }
+      req.adminActor = actor;
+    }
     req.auth = payload;
     next();
+  };
+}
+
+function requireAdminPermission(...required: AdminPermission[]) {
+  const authGuard = requireAuth('admin');
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    authGuard(req, res, () => {
+      const actor = req.adminActor;
+      if (!actor) {
+        res.status(401).json({ error: 'Sesi admin tidak valid.' });
+        return;
+      }
+      if (!hasAdminPermission(actor.permissions, actor.isSuperAdmin, required)) {
+        res.status(403).json({
+          error: 'Akun admin Anda tidak memiliki hak akses untuk tindakan ini.',
+        });
+        return;
+      }
+      next();
+    });
   };
 }
 
@@ -673,6 +827,13 @@ function isAdminEmail(email: string): boolean {
   const normalized = email.trim().toLowerCase();
   if (ENV_ADMIN_PASSWORD && normalized === ENV_ADMIN_EMAIL) return true;
   if (store.adminCredential && normalized === store.adminCredential.email.toLowerCase()) {
+    return true;
+  }
+  if (
+    (store.adminAccounts ?? []).some(
+      (acct) => acct.email.toLowerCase() === normalized
+    )
+  ) {
     return true;
   }
   return false;
@@ -763,6 +924,57 @@ function createApplicantRecord(payload: {
 async function createServer() {
   const app = express();
   app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    const isHttpsRequest =
+      req.secure ||
+      String(req.headers['x-forwarded-proto'] || '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase() === 'https';
+
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()'
+    );
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+
+    if (IS_PROD) {
+      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+
+    if (IS_PROD && isHttpsRequest) {
+      res.setHeader(
+        'Strict-Transport-Security',
+        'max-age=31536000; includeSubDomains'
+      );
+    }
+
+    const cspDirectives = [
+      "default-src 'self'",
+      IS_PROD ? "script-src 'self'" : "script-src 'self' 'unsafe-inline'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com data:",
+      "img-src 'self' data: blob:",
+      "connect-src 'self' blob:",
+      "frame-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      IS_PROD
+        ? "frame-ancestors 'self'"
+        : "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com",
+    ];
+    if (IS_PROD && isHttpsRequest) {
+      cspDirectives.push('upgrade-insecure-requests');
+    }
+    res.setHeader('Content-Security-Policy', cspDirectives.join('; '));
+
+    next();
+  });
   app.use(express.json({ limit: '2mb' }));
 
   const rawFileParser = express.raw({
@@ -815,6 +1027,7 @@ async function createServer() {
 
     const token = signAuthToken({
       sub: 'admin',
+      adminId: 'primary-admin',
       role: 'admin',
       name,
       email,
@@ -823,8 +1036,11 @@ async function createServer() {
     res.status(201).json({
       token,
       role: 'admin',
+      adminId: 'primary-admin',
       adminName: name,
       adminEmail: email,
+      isSuperAdmin: true,
+      permissions: ALL_ADMIN_PERMISSIONS,
       siteConfig: store.siteConfig,
       applicants: store.applicants.map(sanitizeApplicant),
       notificationLogs: store.notificationLogs ?? [],
@@ -850,6 +1066,7 @@ async function createServer() {
         const adminName = `Admin ${store.siteConfig.institutionShortName}`;
         const token = signAuthToken({
           sub: 'admin',
+          adminId: 'env-admin',
           role: 'admin',
           name: adminName,
           email: ENV_ADMIN_EMAIL,
@@ -857,8 +1074,11 @@ async function createServer() {
         res.json({
           token,
           role: 'admin',
+          adminId: 'env-admin',
           adminName,
           adminEmail: ENV_ADMIN_EMAIL,
+          isSuperAdmin: true,
+          permissions: ALL_ADMIN_PERMISSIONS,
           siteConfig: store.siteConfig,
           applicants: store.applicants.map(sanitizeApplicant),
           notificationLogs: store.notificationLogs ?? [],
@@ -871,7 +1091,7 @@ async function createServer() {
       return;
     }
 
-    // 2. Check Claimed Admin Credential
+    // 2. Check Claimed Primary Admin Credential
     if (
       store.adminCredential &&
       identifier === store.adminCredential.email.toLowerCase()
@@ -879,6 +1099,7 @@ async function createServer() {
       if (verifyPasswordHash(password, store.adminCredential.passwordHash)) {
         const token = signAuthToken({
           sub: 'admin',
+          adminId: 'primary-admin',
           role: 'admin',
           name: store.adminCredential.name,
           email: store.adminCredential.email,
@@ -886,8 +1107,45 @@ async function createServer() {
         res.json({
           token,
           role: 'admin',
+          adminId: 'primary-admin',
           adminName: store.adminCredential.name,
           adminEmail: store.adminCredential.email,
+          isSuperAdmin: true,
+          permissions: ALL_ADMIN_PERMISSIONS,
+          siteConfig: store.siteConfig,
+          applicants: store.applicants.map(sanitizeApplicant),
+          notificationLogs: store.notificationLogs ?? [],
+        });
+        return;
+      }
+      res.status(401).json({
+        error: 'Email / Nomor Pendaftaran atau Kata Sandi tidak valid.',
+      });
+      return;
+    }
+
+    // 2b. Check Sub-Admin Accounts created by Admin
+    const subAdmin = (store.adminAccounts ?? []).find(
+      (acct) => acct.email.toLowerCase() === identifier
+    );
+    if (subAdmin) {
+      if (verifyPasswordHash(password, subAdmin.passwordHash)) {
+        const perms = sanitizeAdminPermissions(subAdmin.permissions);
+        const token = signAuthToken({
+          sub: subAdmin.id,
+          adminId: subAdmin.id,
+          role: 'admin',
+          name: subAdmin.name,
+          email: subAdmin.email,
+        });
+        res.json({
+          token,
+          role: 'admin',
+          adminId: subAdmin.id,
+          adminName: subAdmin.name,
+          adminEmail: subAdmin.email,
+          isSuperAdmin: false,
+          permissions: perms,
           siteConfig: store.siteConfig,
           applicants: store.applicants.map(sanitizeApplicant),
           notificationLogs: store.notificationLogs ?? [],
@@ -994,79 +1252,17 @@ async function createServer() {
     });
   });
 
-  app.post('/api/auth/student/activate', (req, res) => {
-    const registrationNumber = String(req.body?.registrationNumber || '')
-      .trim()
-      .toLowerCase();
-    const email = String(req.body?.email || '')
-      .trim()
-      .toLowerCase();
-    const password = String(req.body?.password || '');
-
-    if (!registrationNumber || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      res.status(400).json({
-        error: 'Nomor Pendaftaran dan Email pendaftar yang valid wajib diisi.',
-      });
-      return;
-    }
-    if (password.length < 6) {
-      res.status(400).json({ error: 'Kata sandi baru minimal 6 karakter.' });
-      return;
-    }
-
-    const idx = store.applicants.findIndex(
-      (app) =>
-        app.registrationNumber.toLowerCase() === registrationNumber &&
-        app.student.email.toLowerCase() === email
-    );
-
-    if (idx === -1) {
-      res.status(404).json({
-        error:
-          'Kombinasi Nomor Pendaftaran dan Email tidak ditemukan di daftar peserta.',
-      });
-      return;
-    }
-
-    const target = store.applicants[idx];
-    if (target.passwordHash) {
-      res.status(409).json({
-        error:
-          'Akun siswa ini sudah aktif memiliki kata sandi. Silakan masuk melalui tab Masuk atau minta Admin mereset kata sandi.',
-      });
-      return;
-    }
-
-    store.applicants[idx] = {
-      ...target,
-      passwordHash: hashPassword(password),
-      hasPassword: true,
-    };
-    persistStore();
-
-    const token = signAuthToken({
-      sub: target.id,
-      role: 'student',
-      name: target.student.fullName,
-      email: target.student.email,
-    });
-
-    res.json({
-      token,
-      role: 'student',
-      applicant: sanitizeApplicant(store.applicants[idx]),
-      siteConfig: sanitizeSiteConfigForPublic(store.siteConfig),
-      ...getStudentNotificationsPayload(target.id),
-    });
-  });
-
   app.get('/api/auth/me', requireAuth(), (req: AuthenticatedRequest, res) => {
     const auth = req.auth!;
     if (auth.role === 'admin') {
+      const actor = req.adminActor!;
       res.json({
         role: 'admin',
-        adminName: auth.name,
-        adminEmail: auth.email,
+        adminId: actor.id,
+        adminName: actor.name,
+        adminEmail: actor.email,
+        isSuperAdmin: actor.isSuperAdmin,
+        permissions: actor.permissions,
         siteConfig: store.siteConfig,
         applicants: store.applicants.map(sanitizeApplicant),
         notificationLogs: store.notificationLogs ?? [],
@@ -1138,7 +1334,9 @@ async function createServer() {
     const meta = store.files[fileId];
     if (
       !meta ||
-      (meta.assetKind !== 'logo' && meta.assetKind !== 'announcement_pdf')
+      (meta.assetKind !== 'logo' &&
+        meta.assetKind !== 'announcement_pdf' &&
+        meta.assetKind !== 'login_bg')
     ) {
       res.status(404).json({ error: 'Berkas publik tidak ditemukan.' });
       return;
@@ -1647,7 +1845,10 @@ async function createServer() {
     });
   });
 
-  app.post('/api/admin/applicants', requireAuth('admin'), (req, res) => {
+  app.post(
+    '/api/admin/applicants',
+    requireAdminPermission('applicants'),
+    (req, res) => {
     const fullName = String(req.body?.fullName || '').trim();
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
@@ -1711,7 +1912,10 @@ async function createServer() {
     res.status(201).json({ applicant: sanitizeApplicant(created) });
   });
 
-  app.put('/api/admin/applicants/:id', requireAuth('admin'), (req, res) => {
+  app.put(
+    '/api/admin/applicants/:id',
+    requireAdminPermission('applicants'),
+    (req, res) => {
     const idx = store.applicants.findIndex((a) => a.id === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: 'Pendaftar tidak ditemukan.' });
@@ -1878,7 +2082,10 @@ async function createServer() {
     res.json({ applicant: sanitizeApplicant(store.applicants[idx]) });
   });
 
-  app.delete('/api/admin/applicants/:id', requireAuth('admin'), (req, res) => {
+  app.delete(
+    '/api/admin/applicants/:id',
+    requireAdminPermission('applicants'),
+    (req, res) => {
     const idx = store.applicants.findIndex((a) => a.id === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: 'Pendaftar tidak ditemukan.' });
@@ -1904,7 +2111,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/applicants/:id/documents/:docId/verify',
-    requireAuth('admin'),
+    requireAdminPermission('verification', 'applicants'),
     (req, res) => {
       const idx = store.applicants.findIndex((a) => a.id === req.params.id);
       if (idx === -1) {
@@ -1940,7 +2147,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/applicants/:id/documents/verify-all',
-    requireAuth('admin'),
+    requireAdminPermission('verification', 'applicants'),
     (req, res) => {
       const idx = store.applicants.findIndex((a) => a.id === req.params.id);
       if (idx === -1) {
@@ -1976,7 +2183,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/documents/verify-batch',
-    requireAuth('admin'),
+    requireAdminPermission('verification', 'applicants'),
     (req, res) => {
       const items = req.body?.items as
         | { applicantId: string; docId: string }[]
@@ -2026,7 +2233,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/applicants/:id/documents/:docId/reject',
-    requireAuth('admin'),
+    requireAdminPermission('verification', 'applicants'),
     (req, res) => {
       const idx = store.applicants.findIndex((a) => a.id === req.params.id);
       if (idx === -1) {
@@ -2077,7 +2284,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/applicants/:id/finances/:billId/verify',
-    requireAuth('admin'),
+    requireAdminPermission('verification', 'applicants'),
     (req, res) => {
       const idx = store.applicants.findIndex((a) => a.id === req.params.id);
       if (idx === -1) {
@@ -2121,7 +2328,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/applicants/:id/finances/:billId/reject',
-    requireAuth('admin'),
+    requireAdminPermission('verification', 'applicants'),
     (req, res) => {
       const idx = store.applicants.findIndex((a) => a.id === req.params.id);
       if (idx === -1) {
@@ -2170,7 +2377,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/applicants/:id/file-selection',
-    requireAuth('admin'),
+    requireAdminPermission('verification', 'applicants'),
     (req, res) => {
       const idx = store.applicants.findIndex((a) => a.id === req.params.id);
       if (idx === -1) {
@@ -2230,7 +2437,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/applicants/:id/cbt-offline',
-    requireAuth('admin'),
+    requireAdminPermission('applicants'),
     (req, res) => {
       const idx = store.applicants.findIndex((a) => a.id === req.params.id);
       if (idx === -1) {
@@ -2281,7 +2488,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/applicants/:id/graduation',
-    requireAuth('admin'),
+    requireAdminPermission('applicants'),
     (req, res) => {
       const idx = store.applicants.findIndex((a) => a.id === req.params.id);
       if (idx === -1) {
@@ -2328,7 +2535,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/announcements/pdf',
-    requireAuth('admin'),
+    requireAdminPermission('announcements'),
     rawFileParser,
     (req, res) => {
       const buf = req.body as Buffer;
@@ -2355,7 +2562,10 @@ async function createServer() {
     }
   );
 
-  app.put('/api/admin/announcements', requireAuth('admin'), (req, res) => {
+  app.put(
+    '/api/admin/announcements',
+    requireAdminPermission('announcements'),
+    (req, res) => {
     const next = req.body?.announcements as AnnouncementItem[] | undefined;
     if (!Array.isArray(next)) {
       res.status(400).json({ error: 'Daftar pengumuman tidak valid.' });
@@ -2380,7 +2590,7 @@ async function createServer() {
 
   app.post(
     '/api/admin/logo',
-    requireAuth('admin'),
+    requireAdminPermission('settings'),
     rawFileParser,
     (req, res) => {
       const buf = req.body as Buffer;
@@ -2413,7 +2623,10 @@ async function createServer() {
     }
   );
 
-  app.delete('/api/admin/logo', requireAuth('admin'), (_req, res) => {
+  app.delete(
+    '/api/admin/logo',
+    requireAdminPermission('settings'),
+    (_req, res) => {
     if (store.siteConfig.logoFileId) {
       removeStoredFile(store.siteConfig.logoFileId);
     }
@@ -2425,71 +2638,141 @@ async function createServer() {
     res.json({ siteConfig: store.siteConfig });
   });
 
-  app.get('/api/admin/smtp', requireAuth('admin'), (_req, res) => {
-    res.json({ smtp: getAdminSmtpSettingsView() });
-  });
-
-  app.put('/api/admin/smtp', requireAuth('admin'), (req, res) => {
-    const host =
-      typeof req.body?.host === 'string'
-        ? stripHeaderCrLf(req.body.host).slice(0, 200)
-        : '';
-    const port = Number(req.body?.port || 587);
-    const secure = Boolean(req.body?.secure);
-    const user =
-      typeof req.body?.user === 'string'
-        ? stripHeaderCrLf(req.body.user).slice(0, 200)
-        : '';
-    const rawPass = typeof req.body?.pass === 'string' ? req.body.pass : '';
-    const from =
-      typeof req.body?.from === 'string'
-        ? stripHeaderCrLf(req.body.from).slice(0, 200)
-        : '';
-
-    if (!host || !user) {
-      res.status(400).json({ error: 'SMTP Host dan Email/Username wajib diisi.' });
-      return;
-    }
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      res.status(400).json({ error: 'Port SMTP harus antara 1 sampai 65535.' });
-      return;
-    }
-
-    const existingEffective = resolveEffectiveSmtpConfig();
-    const resolvedPass =
-      rawPass.trim().length > 0
-        ? rawPass
-        : existingEffective && existingEffective.user === user
-          ? existingEffective.pass
-          : '';
-
-    if (!resolvedPass) {
-      res.status(400).json({
-        error: 'Masukkan Password / App Password SMTP untuk menyimpan konfigurasi baru.',
+  app.post(
+    '/api/admin/login-background',
+    requireAdminPermission('settings'),
+    rawFileParser,
+    (req, res) => {
+      const buf = req.body as Buffer;
+      if (!Buffer.isBuffer(buf) || buf.length === 0) {
+        res.status(400).json({ error: 'Berkas gambar latar tidak ditemukan.' });
+        return;
+      }
+      const rawHeaderName = String(req.headers['x-file-name'] || 'login-bg.jpg');
+      const originalName = decodeURIComponent(rawHeaderName);
+      const saved = saveUploadedBinary('system-login-bg', originalName, buf, {
+        imageOnly: true,
+        assetKind: 'login_bg',
       });
-      return;
+      if ('error' in saved) {
+        res.status(400).json({ error: saved.error });
+        return;
+      }
+      if (
+        store.siteConfig.loginBackgroundFileId &&
+        store.siteConfig.loginBackgroundFileId !== saved.fileId
+      ) {
+        removeStoredFile(store.siteConfig.loginBackgroundFileId);
+      }
+      store.siteConfig = {
+        ...store.siteConfig,
+        loginBackgroundPreset: 'custom_image',
+        loginBackgroundFileId: saved.fileId,
+      };
+      persistStore();
+      res.json({ siteConfig: store.siteConfig, fileId: saved.fileId });
     }
+  );
 
-    store.smtpConfig = {
-      host,
-      port,
-      secure,
-      user,
-      pass: resolvedPass,
-      from: from || user,
-      updatedAt: formatTimestampNow(),
+  app.delete(
+    '/api/admin/login-background',
+    requireAdminPermission('settings'),
+    (_req, res) => {
+    if (store.siteConfig.loginBackgroundFileId) {
+      removeStoredFile(store.siteConfig.loginBackgroundFileId);
+    }
+    store.siteConfig = {
+      ...store.siteConfig,
+      loginBackgroundFileId: undefined,
+      loginBackgroundPreset:
+        store.siteConfig.loginBackgroundPreset === 'custom_image'
+          ? 'clean'
+          : store.siteConfig.loginBackgroundPreset ?? 'clean',
     };
     persistStore();
-    res.json({ smtp: getAdminSmtpSettingsView() });
+    res.json({ siteConfig: store.siteConfig });
   });
 
-  app.delete('/api/admin/smtp', requireAuth('admin'), (_req, res) => {
-    store.smtpConfig = null;
-    persistStore();
-    res.json({ smtp: getAdminSmtpSettingsView() });
-  });
+  app.get(
+    '/api/admin/smtp',
+    requireAdminPermission('settings'),
+    (_req, res) => {
+      res.json({ smtp: getAdminSmtpSettingsView() });
+    }
+  );
 
-  app.post('/api/admin/smtp/test', requireAuth('admin'), async (req, res) => {
+  app.put(
+    '/api/admin/smtp',
+    requireAdminPermission('settings'),
+    (req, res) => {
+      const host =
+        typeof req.body?.host === 'string'
+          ? stripHeaderCrLf(req.body.host).slice(0, 200)
+          : '';
+      const port = Number(req.body?.port || 587);
+      const secure = Boolean(req.body?.secure);
+      const user =
+        typeof req.body?.user === 'string'
+          ? stripHeaderCrLf(req.body.user).slice(0, 200)
+          : '';
+      const rawPass = typeof req.body?.pass === 'string' ? req.body.pass : '';
+      const from =
+        typeof req.body?.from === 'string'
+          ? stripHeaderCrLf(req.body.from).slice(0, 200)
+          : '';
+
+      if (!host || !user) {
+        res.status(400).json({ error: 'SMTP Host dan Email/Username wajib diisi.' });
+        return;
+      }
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        res.status(400).json({ error: 'Port SMTP harus antara 1 sampai 65535.' });
+        return;
+      }
+
+      const existingEffective = resolveEffectiveSmtpConfig();
+      const resolvedPass =
+        rawPass.trim().length > 0
+          ? rawPass
+          : existingEffective && existingEffective.user === user
+            ? existingEffective.pass
+            : '';
+
+      if (!resolvedPass) {
+        res.status(400).json({
+          error: 'Masukkan Password / App Password SMTP untuk menyimpan konfigurasi baru.',
+        });
+        return;
+      }
+
+      store.smtpConfig = {
+        host,
+        port,
+        secure,
+        user,
+        pass: resolvedPass,
+        from: from || user,
+        updatedAt: formatTimestampNow(),
+      };
+      persistStore();
+      res.json({ smtp: getAdminSmtpSettingsView() });
+    }
+  );
+
+  app.delete(
+    '/api/admin/smtp',
+    requireAdminPermission('settings'),
+    (_req, res) => {
+      store.smtpConfig = null;
+      persistStore();
+      res.json({ smtp: getAdminSmtpSettingsView() });
+    }
+  );
+
+  app.post(
+    '/api/admin/smtp/test',
+    requireAdminPermission('settings'),
+    async (req, res) => {
     const existing = resolveEffectiveSmtpConfig();
     const host =
       typeof req.body?.host === 'string' && req.body.host.trim()
@@ -2541,16 +2824,20 @@ async function createServer() {
     }
   });
 
-  app.get('/api/admin/notifications/logs', requireAuth('admin'), (_req, res) => {
-    res.json({
-      smtpConfigured: isSmtpConfigured(),
-      logs: store.notificationLogs ?? [],
-    });
-  });
+  app.get(
+    '/api/admin/notifications/logs',
+    requireAdminPermission('verification', 'applicants'),
+    (_req, res) => {
+      res.json({
+        smtpConfigured: isSmtpConfigured(),
+        logs: store.notificationLogs ?? [],
+      });
+    }
+  );
 
   app.post(
     '/api/admin/notifications/nudge',
-    requireAuth('admin'),
+    requireAdminPermission('verification', 'applicants'),
     async (req, res) => {
       const filter = (req.body?.filter || 'all') as
         | 'all'
@@ -2733,108 +3020,413 @@ async function createServer() {
     }
   );
 
-  app.put('/api/admin/config', requireAuth('admin'), (req, res) => {
-    const partial = req.body as Partial<SiteConfig> | undefined;
-    if (!partial || typeof partial !== 'object') {
-      res.status(400).json({ error: 'Konfigurasi tidak valid.' });
-      return;
+  const MASTER_CONFIG_KEYS = new Set<keyof SiteConfig>([
+    'prodiOptions',
+    'trackOptions',
+    'paymentMethods',
+    'paymentAccounts',
+    'documentTemplates',
+    'financeTemplates',
+  ]);
+
+  app.put(
+    '/api/admin/config',
+    requireAuth('admin'),
+    (req: AuthenticatedRequest, res) => {
+      const partial = req.body as Partial<SiteConfig> | undefined;
+      if (!partial || typeof partial !== 'object') {
+        res.status(400).json({ error: 'Konfigurasi tidak valid.' });
+        return;
+      }
+
+      const actor = req.adminActor!;
+      const changedMasterFields = (Object.keys(partial) as (keyof SiteConfig)[]).filter(
+        (key) =>
+          MASTER_CONFIG_KEYS.has(key) &&
+          JSON.stringify(partial[key]) !== JSON.stringify(store.siteConfig[key])
+      );
+      const changedAnnouncementFields =
+        'announcements' in partial &&
+        JSON.stringify(partial.announcements) !==
+          JSON.stringify(store.siteConfig.announcements);
+      const changedSettingsFields = (Object.keys(partial) as (keyof SiteConfig)[]).filter(
+        (key) =>
+          !MASTER_CONFIG_KEYS.has(key) &&
+          key !== 'announcements' &&
+          JSON.stringify(partial[key]) !== JSON.stringify(store.siteConfig[key])
+      );
+
+      if (
+        changedMasterFields.length > 0 &&
+        !hasAdminPermission(actor.permissions, actor.isSuperAdmin, 'master')
+      ) {
+        res.status(403).json({
+          error: 'Akun admin Anda tidak memiliki hak akses mengubah Konfigurasi Master.',
+        });
+        return;
+      }
+      if (
+        changedAnnouncementFields &&
+        !hasAdminPermission(
+          actor.permissions,
+          actor.isSuperAdmin,
+          'announcements'
+        )
+      ) {
+        res.status(403).json({
+          error: 'Akun admin Anda tidak memiliki hak akses mengubah Pengumuman.',
+        });
+        return;
+      }
+      if (
+        changedSettingsFields.length > 0 &&
+        !hasAdminPermission(actor.permissions, actor.isSuperAdmin, 'settings')
+      ) {
+        res.status(403).json({
+          error: 'Akun admin Anda tidak memiliki hak akses mengubah Pengaturan Sistem.',
+        });
+        return;
+      }
+
+      store.siteConfig = {
+        ...store.siteConfig,
+        ...partial,
+      };
+      persistStore();
+      res.json({ siteConfig: store.siteConfig });
     }
+  );
 
-    store.siteConfig = {
-      ...store.siteConfig,
-      ...partial,
-    };
-    persistStore();
-    res.json({ siteConfig: store.siteConfig });
-  });
+  app.post(
+    '/api/admin/templates/sync',
+    requireAdminPermission('master'),
+    (req, res) => {
+      const docTemplates =
+        (req.body?.documentTemplates as DocumentTemplate[] | undefined) ??
+        store.siteConfig.documentTemplates;
+      const finTemplates =
+        (req.body?.financeTemplates as FinanceTemplate[] | undefined) ??
+        store.siteConfig.financeTemplates;
 
-  app.post('/api/admin/templates/sync', requireAuth('admin'), (req, res) => {
-    const docTemplates =
-      (req.body?.documentTemplates as DocumentTemplate[] | undefined) ??
-      store.siteConfig.documentTemplates;
-    const finTemplates =
-      (req.body?.financeTemplates as FinanceTemplate[] | undefined) ??
-      store.siteConfig.financeTemplates;
+      store.applicants = store.applicants.map((appRecord) => {
+        const regSuffix = appRecord.registrationNumber.slice(-5) || '00100';
 
-    store.applicants = store.applicants.map((appRecord) => {
-      const regSuffix = appRecord.registrationNumber.slice(-5) || '00100';
-
-      const syncedDocs: DocumentItem[] = docTemplates.map((tpl) => {
-        const existing = appRecord.documents.find((d) => d.id === tpl.id);
-        if (existing) {
+        const syncedDocs: DocumentItem[] = docTemplates.map((tpl) => {
+          const existing = appRecord.documents.find((d) => d.id === tpl.id);
+          if (existing) {
+            return {
+              ...existing,
+              name: tpl.name,
+              desc: tpl.desc,
+              required: tpl.required,
+            };
+          }
           return {
-            ...existing,
+            id: tpl.id,
             name: tpl.name,
             desc: tpl.desc,
             required: tpl.required,
+            status: 'unuploaded',
+            fileName: '',
+            fileSize: '',
+            fileType: '',
           };
-        }
-        return {
-          id: tpl.id,
-          name: tpl.name,
-          desc: tpl.desc,
-          required: tpl.required,
-          status: 'unuploaded',
-          fileName: '',
-          fileSize: '',
-          fileType: '',
-        };
-      });
-      const customDocs = appRecord.documents.filter((d) =>
-        d.id.startsWith('custom-doc-')
-      );
+        });
+        const customDocs = appRecord.documents.filter((d) =>
+          d.id.startsWith('custom-doc-')
+        );
 
-      const syncedFinances: FinanceItem[] = finTemplates.map((tpl, idx) => {
-        const existing = appRecord.finances.find((f) => f.id === tpl.id);
-        if (existing) {
+        const syncedFinances: FinanceItem[] = finTemplates.map((tpl, idx) => {
+          const existing = appRecord.finances.find((f) => f.id === tpl.id);
+          if (existing) {
+            return {
+              ...existing,
+              title: tpl.title,
+              category: tpl.category,
+              description: tpl.description,
+              amount: tpl.amount,
+              dueDate: tpl.dueDate,
+              requiredForCard: tpl.requiredForCard,
+            };
+          }
           return {
-            ...existing,
+            id: tpl.id,
             title: tpl.title,
             category: tpl.category,
             description: tpl.description,
             amount: tpl.amount,
             dueDate: tpl.dueDate,
             requiredForCard: tpl.requiredForCard,
+            status: 'unpaid',
+            virtualAccount: `88420${idx + 1}${regSuffix}`,
           };
-        }
+        });
+        const customFinances = appRecord.finances.filter((f) =>
+          f.id.startsWith('custom-fin-')
+        );
+
         return {
-          id: tpl.id,
-          title: tpl.title,
-          category: tpl.category,
-          description: tpl.description,
-          amount: tpl.amount,
-          dueDate: tpl.dueDate,
-          requiredForCard: tpl.requiredForCard,
-          status: 'unpaid',
-          virtualAccount: `88420${idx + 1}${regSuffix}`,
+          ...appRecord,
+          documents: [...syncedDocs, ...customDocs],
+          finances: [...syncedFinances, ...customFinances],
         };
       });
-      const customFinances = appRecord.finances.filter((f) =>
-        f.id.startsWith('custom-fin-')
-      );
 
-      return {
-        ...appRecord,
-        documents: [...syncedDocs, ...customDocs],
-        finances: [...syncedFinances, ...customFinances],
+      persistStore();
+      res.json({ applicants: store.applicants.map(sanitizeApplicant) });
+    }
+  );
+
+  // Admin Account Management Routes
+  app.get(
+    '/api/admin/accounts',
+    requireAdminPermission('manage_admins'),
+    (_req, res) => {
+      const accounts: AdminAccountView[] = [];
+      if (ENV_ADMIN_PASSWORD.length > 0) {
+        accounts.push({
+          id: 'env-admin',
+          name: `Admin ${store.siteConfig.institutionShortName}`,
+          email: ENV_ADMIN_EMAIL,
+          permissions: [...ALL_ADMIN_PERMISSIONS],
+          isPrimary: true,
+          createdAt: 'Sistem (ENV)',
+        });
+      } else if (store.adminCredential) {
+        accounts.push({
+          id: 'primary-admin',
+          name: store.adminCredential.name,
+          email: store.adminCredential.email,
+          permissions: [...ALL_ADMIN_PERMISSIONS],
+          isPrimary: true,
+          createdAt: 'Admin Utama',
+        });
+      }
+      for (const acct of store.adminAccounts ?? []) {
+        accounts.push(sanitizeAdminAccount(acct));
+      }
+      res.json({ accounts });
+    }
+  );
+
+  app.post(
+    '/api/admin/accounts',
+    requireAdminPermission('manage_admins'),
+    (req, res) => {
+      const name = String(req.body?.name || '').trim();
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      const password = String(req.body?.password || '');
+      const permissions = sanitizeAdminPermissions(req.body?.permissions);
+
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res
+          .status(400)
+          .json({ error: 'Nama lengkap dan alamat email Admin yang valid wajib diisi.' });
+        return;
+      }
+      if (password.length < 8) {
+        res
+          .status(400)
+          .json({ error: 'Kata sandi akun Admin minimal 8 karakter.' });
+        return;
+      }
+      if (permissions.length === 0) {
+        res
+          .status(400)
+          .json({ error: 'Pilih minimal satu hak akses untuk akun Admin baru.' });
+        return;
+      }
+      if (
+        isAdminEmail(email) ||
+        store.applicants.some((a) => a.student.email.toLowerCase() === email)
+      ) {
+        res.status(409).json({
+          error: 'Email tersebut sudah terdaftar di sistem PMB.',
+        });
+        return;
+      }
+
+      const created: StoredAdminAccount = {
+        id: `adm-${crypto.randomUUID().slice(0, 8)}`,
+        name,
+        email,
+        passwordHash: hashPassword(password),
+        permissions,
+        createdAt: formatTimestampNow(),
       };
-    });
+      store.adminAccounts = [created, ...(store.adminAccounts ?? [])];
+      persistStore();
+      res.status(201).json({ account: sanitizeAdminAccount(created) });
+    }
+  );
 
-    persistStore();
-    res.json({ applicants: store.applicants.map(sanitizeApplicant) });
-  });
+  app.put(
+    '/api/admin/accounts/:id',
+    requireAdminPermission('manage_admins'),
+    (req: AuthenticatedRequest, res) => {
+      const targetId = req.params.id;
+      if (targetId === 'env-admin' || targetId === 'primary-admin') {
+        res.status(400).json({
+          error: 'Akun Super Admin utama tidak dapat diubah melalui daftar admin tambahan.',
+        });
+        return;
+      }
 
-  app.post('/api/admin/reset-demo', requireAuth('admin'), (_req, res) => {
-    Object.keys(store.files).forEach((fileId) => removeStoredFile(fileId));
-    const currentAdminCred = store.adminCredential;
-    store = createInitialStore();
-    store.adminCredential = currentAdminCred;
-    persistStore();
-    res.json({
-      siteConfig: store.siteConfig,
-      applicants: store.applicants.map(sanitizeApplicant),
-    });
-  });
+      const list = store.adminAccounts ?? [];
+      const idx = list.findIndex((a) => a.id === targetId);
+      if (idx === -1) {
+        res.status(404).json({ error: 'Akun admin tidak ditemukan.' });
+        return;
+      }
+
+      const name = String(req.body?.name || '').trim();
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      const newPassword =
+        typeof req.body?.password === 'string' ? req.body.password : '';
+      const permissions = sanitizeAdminPermissions(req.body?.permissions);
+
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res
+          .status(400)
+          .json({ error: 'Nama dan alamat email Admin yang valid wajib diisi.' });
+        return;
+      }
+      if (newPassword && newPassword.length < 8) {
+        res
+          .status(400)
+          .json({ error: 'Kata sandi baru Admin minimal 8 karakter.' });
+        return;
+      }
+      if (permissions.length === 0) {
+        res
+          .status(400)
+          .json({ error: 'Pilih minimal satu hak akses untuk akun Admin.' });
+        return;
+      }
+      if (
+        req.adminActor?.id === targetId &&
+        !permissions.includes('manage_admins')
+      ) {
+        res.status(400).json({
+          error: 'Anda tidak dapat mencabut izin Kelola Akun Admin dari akun Anda sendiri.',
+        });
+        return;
+      }
+
+      const primaryConflict =
+        (ENV_ADMIN_PASSWORD && email === ENV_ADMIN_EMAIL) ||
+        (store.adminCredential &&
+          email === store.adminCredential.email.toLowerCase());
+      const otherAdminConflict = list.some(
+        (a, i) => i !== idx && a.email.toLowerCase() === email
+      );
+      const studentConflict = store.applicants.some(
+        (a) => a.student.email.toLowerCase() === email
+      );
+      if (primaryConflict || otherAdminConflict || studentConflict) {
+        res.status(409).json({
+          error: 'Email tersebut sudah digunakan oleh akun lain.',
+        });
+        return;
+      }
+
+      const existing = list[idx];
+      const updated: StoredAdminAccount = {
+        ...existing,
+        name,
+        email,
+        permissions,
+        passwordHash: newPassword
+          ? hashPassword(newPassword)
+          : existing.passwordHash,
+        updatedAt: formatTimestampNow(),
+      };
+      list[idx] = updated;
+      store.adminAccounts = list;
+      persistStore();
+      res.json({ account: sanitizeAdminAccount(updated) });
+    }
+  );
+
+  app.delete(
+    '/api/admin/accounts/:id',
+    requireAdminPermission('manage_admins'),
+    (req: AuthenticatedRequest, res) => {
+      const targetId = req.params.id;
+      if (targetId === 'env-admin' || targetId === 'primary-admin') {
+        res
+          .status(400)
+          .json({ error: 'Akun Super Admin utama tidak dapat dihapus.' });
+        return;
+      }
+      if (req.adminActor?.id === targetId) {
+        res.status(400).json({
+          error: 'Anda tidak dapat menghapus akun Admin yang sedang digunakan.',
+        });
+        return;
+      }
+
+      const list = store.adminAccounts ?? [];
+      const idx = list.findIndex((a) => a.id === targetId);
+      if (idx === -1) {
+        res.status(404).json({ error: 'Akun admin tidak ditemukan.' });
+        return;
+      }
+
+      list.splice(idx, 1);
+      store.adminAccounts = list;
+      persistStore();
+      res.json({ deletedId: targetId });
+    }
+  );
+
+  // Verified Full Student-Data Deletion (Reset)
+  app.post(
+    '/api/admin/reset-demo',
+    requireAdminPermission('reset_data'),
+    (req: AuthenticatedRequest, res) => {
+      const confirmText = String(req.body?.confirmText || '')
+        .trim()
+        .toUpperCase();
+      const password = String(req.body?.password || '');
+
+      if (confirmText !== 'HAPUS DATA') {
+        res.status(400).json({
+          error: 'Verifikasi gagal: ketik "HAPUS DATA" dengan benar.',
+        });
+        return;
+      }
+
+      const actor = req.adminActor!;
+      if (!verifyAdminActorPassword(actor, password)) {
+        res.status(401).json({
+          error: 'Verifikasi kata sandi Admin salah. Data siswa tidak dihapus.',
+        });
+        return;
+      }
+
+      for (const [fileId, meta] of Object.entries(store.files)) {
+        const isPublicSystemAsset =
+          meta.assetKind === 'logo' ||
+          meta.assetKind === 'announcement_pdf' ||
+          meta.assetKind === 'login_bg';
+        if (!isPublicSystemAsset) {
+          removeStoredFile(fileId);
+        }
+      }
+
+      store.applicants = [];
+      store.lastRegSeq = 0;
+      store.notificationLogs = [];
+      store.studentActivityLogs = [];
+      persistStore();
+
+      res.json({
+        siteConfig: store.siteConfig,
+        applicants: [],
+      });
+    }
+  );
 
   // Error handler for raw payload size / syntax issues
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
@@ -2846,6 +3438,37 @@ async function createServer() {
           ? 'Ukuran berkas melebihi batas maksimal 5 MB.'
           : err.message || 'Permintaan tidak valid.',
     });
+  });
+
+  // -------------------------------------------------------------------------
+  // Security Disclosure File (/.well-known/security.txt)
+  // -------------------------------------------------------------------------
+  app.get('/.well-known/security.txt', (_req, res) => {
+    const securityTxtPath = path.resolve(
+      __dirname,
+      IS_PROD ? 'dist/.well-known/security.txt' : 'public/.well-known/security.txt'
+    );
+    const customContact = (process.env.SECURITY_CONTACT || '').trim();
+    if (customContact) {
+      const normalizedContact =
+        customContact.startsWith('mailto:') || customContact.startsWith('https://')
+          ? customContact
+          : `mailto:${customContact}`;
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send(
+        `Contact: ${normalizedContact}\nExpires: 2027-12-05T00:00:00.000Z\nPreferred-Languages: id, en\n`
+      );
+      return;
+    }
+    if (fs.existsSync(securityTxtPath)) {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.sendFile(securityTxtPath);
+      return;
+    }
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.send(
+      `Contact: mailto:${ENV_ADMIN_EMAIL}\nExpires: 2027-12-05T00:00:00.000Z\nPreferred-Languages: id, en\n`
+    );
   });
 
   // -------------------------------------------------------------------------

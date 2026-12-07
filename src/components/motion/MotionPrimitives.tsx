@@ -108,28 +108,28 @@ export function MotionCard({
   children,
   index = 0,
   delay,
-  hoverLift = true,
+  hoverLift = false,
   className = '',
   ...rest
 }: MotionCardBaseProps & Omit<HTMLMotionProps<'div'>, 'children'>) {
   const computedDelay =
-    delay !== undefined ? delay : Math.min(index * 0.045, 0.32);
+    delay !== undefined ? delay : Math.min(index * 0.035, 0.22);
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 8 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 'some' }}
       transition={{
-        duration: 0.34,
+        duration: 0.24,
         delay: computedDelay,
         ease: EASE_OUT_EXPO,
       }}
       whileHover={
         hoverLift
           ? {
-              y: -2,
-              transition: { duration: 0.16, ease: 'easeOut' },
+              y: -1,
+              transition: { duration: 0.14, ease: 'easeOut' },
             }
           : undefined
       }
@@ -150,23 +150,23 @@ export function MotionSection({
   ...rest
 }: MotionCardBaseProps & Omit<HTMLMotionProps<'section'>, 'children'>) {
   const computedDelay =
-    delay !== undefined ? delay : Math.min(index * 0.05, 0.32);
+    delay !== undefined ? delay : Math.min(index * 0.04, 0.24);
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 8 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 'some' }}
       transition={{
-        duration: 0.36,
+        duration: 0.26,
         delay: computedDelay,
         ease: EASE_OUT_EXPO,
       }}
       whileHover={
         hoverLift
           ? {
-              y: -2,
-              transition: { duration: 0.16, ease: 'easeOut' },
+              y: -1,
+              transition: { duration: 0.14, ease: 'easeOut' },
             }
           : undefined
       }
@@ -187,30 +187,29 @@ export function MotionButtonCard({
   ...rest
 }: MotionCardBaseProps & Omit<HTMLMotionProps<'button'>, 'children'>) {
   const computedDelay =
-    delay !== undefined ? delay : Math.min(index * 0.04, 0.28);
+    delay !== undefined ? delay : Math.min(index * 0.03, 0.2);
 
   return (
     <motion.button
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 6 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 'some' }}
       transition={{
-        duration: 0.3,
+        duration: 0.22,
         delay: computedDelay,
         ease: EASE_OUT_EXPO,
       }}
       whileHover={
         hoverLift
           ? {
-              y: -2,
-              scale: 1.008,
-              transition: { duration: 0.16, ease: 'easeOut' },
+              y: -1,
+              transition: { duration: 0.14, ease: 'easeOut' },
             }
           : undefined
       }
       whileTap={{
-        scale: 0.988,
-        transition: { duration: 0.1 },
+        scale: 0.992,
+        transition: { duration: 0.08 },
       }}
       className={className}
       {...rest}

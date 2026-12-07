@@ -11,7 +11,7 @@ import {
   DEFAULT_SITE_CONFIG,
   createBaseDocuments,
   createBaseFinances,
-} from './src/data/defaultPmbState.ts';
+} from './src/constants/defaultPmbState.ts';
 import {
   ALL_ADMIN_PERMISSIONS,
   computeMetrics,

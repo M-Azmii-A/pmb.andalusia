@@ -5,7 +5,7 @@
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { DEFAULT_SITE_CONFIG } from './data/defaultPmbState';
+import { DEFAULT_SITE_CONFIG } from './constants/defaultPmbState';
 import {
   computeMetrics,
   getApplicantPhotoFileId,

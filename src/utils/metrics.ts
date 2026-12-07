@@ -1,4 +1,4 @@
-import { REQUIRED_STUDENT_FIELDS } from '../data/defaultPmbState.ts';
+import { REQUIRED_STUDENT_FIELDS } from '../constants/defaultPmbState.ts';
 import type {
   AdminPermission,
   AdmissionMetrics,

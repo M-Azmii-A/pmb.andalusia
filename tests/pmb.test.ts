@@ -17,7 +17,7 @@ import {
   DEFAULT_SITE_CONFIG,
   createBaseDocuments,
   createBaseFinances,
-} from '../src/data/defaultPmbState.ts';
+} from '../src/constants/defaultPmbState.ts';
 import { idDict } from '../src/i18n/id.ts';
 import { enDict } from '../src/i18n/en.ts';
 import { zhDict } from '../src/i18n/zh.ts';

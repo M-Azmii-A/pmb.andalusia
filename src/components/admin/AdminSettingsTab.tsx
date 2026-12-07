@@ -13,7 +13,7 @@ import {
   EyeOff,
   CheckCircle2,
 } from 'lucide-react';
-import { DEFAULT_SITE_CONFIG } from '../../data/defaultPmbState';
+import { DEFAULT_SITE_CONFIG } from '../../constants/defaultPmbState';
 import { AdminSmtpSettingsView, LoginBackgroundPreset, SiteConfig } from '../../types/pmb';
 import { getPublicFileUrl, pmbApi } from '../../utils/api';
 import { useLanguage } from '../../i18n/LanguageContext';
